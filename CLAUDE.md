@@ -21,32 +21,35 @@ Documentos no repositório: `README.md` (escopo e regras), `PASSO-A-PASSO.md` (s
 - Textos da interface em português, voz ativa, frases curtas.
 
 ## Banco (schema public, todas as tabelas com RLS)
-- `organizacoes`, `perfis` (papel: admin | prospector | sdr | leitor), `configuracoes` (casa + `regras_agenda` jsonb, só o dono vê)
-- `imobiliarias` (única por `place_id`; só o service role grava, via Edge Function)
-- `leads` (relação org × imobiliária; `estagio`: novo | contatado | respondeu | reuniao_marcada | reuniao_feita | parceria | perdido; `score` calculado por trigger)
+- `organizacoes` (`score_params` jsonb: pesos da prioridade), `perfis` (papel: admin | prospector | sdr | leitor), `configuracoes` (casa + `regras_agenda` jsonb, só o dono vê)
+- `imobiliarias` (única por `place_id`; só o service role grava, via Edge Function; `comentarios` + `comentarios_em` vêm da `place-reviews`)
+- `leads` (relação org × imobiliária; `estagio`: novo | contatado | respondeu | reuniao_marcada | reuniao_feita | parceria | perdido; `score` calculado por trigger via `privado.score_lead` com os `score_params` da org)
 - `interacoes` (histórico; mudança de estágio gera registro automático por trigger)
 - `rotas`, `rota_eventos` (criadas, ainda não usadas pelo front)
 - Funções auxiliares de RLS em `privado.minha_org()` e `privado.meu_papel()` (schema fora da API).
 - Trigger em `auth.users`: no primeiro login cria organização, perfil admin e configurações padrão.
-- Migrações aplicadas: `esquema_inicial`, `endurecer_funcoes`. Advisor de segurança sem alertas.
+- RPCs: `salvar_score_params(p)` (só admin; salva e recalcula) e `recalcular_scores()`.
+- Migrações aplicadas: `esquema_inicial`, `endurecer_funcoes`, `prioridade_parametrizavel` (arquivo em `supabase/migrations/`).
 
 ## Edge Functions (verify_jwt = true)
 - `places-search`: POST `{cidade, uf, termo?, pageToken?}` → Text Search (tipo `real_estate_agency`, filtro estrito), upsert em `imobiliarias`, devolve `{resultados[], nextPageToken}` com `na_base`.
-- `route-plan`: POST `{origem:{lat,lng}, paradas:[{lat,lng}], partida}` → Routes API `computeRoutes` com `optimizeWaypointOrder`, casa→paradas→casa; tenta TRAFFIC_AWARE e cai para TRAFFIC_UNAWARE. Devolve `{ordem[], legs[{min,km}], km_total, polyline, transito}`.
-- `geocode`: POST `{endereco}` → Geocoding API (região BR, pt-BR). Devolve `{lat, lng, endereco_formatado, parcial}`. Código versionado em `supabase/functions/geocode/`.
+- `route-plan`: POST `{origem:{lat,lng}, paradas:[{lat,lng}], partida}` → Routes API `computeRoutes` com `optimizeWaypointOrder`, casa→paradas→casa; `otimizar:false` mantém a ordem enviada (reordenação manual); tenta TRAFFIC_AWARE e cai para TRAFFIC_UNAWARE. Devolve `{ordem[], legs[{min,km}], km_total, polyline, transito}`.
+- `geocode`: POST `{endereco}` → Geocoding API (região BR, pt-BR). Devolve `{lat, lng, endereco_formatado, parcial}`. 
+- `place-reviews`: POST `{ids: imobiliaria_id[]}` (até 10, só leads da org) → Place Details `reviews` (até 5 por lugar), grava em `imobiliarias.comentarios`. Devolve `{atualizadas[], falhas, limite}`.
+- Código das funções versionado em `supabase/functions/`.
 
 ## Regras de negócio
-- **Score:** `60 × (nota/5) + 40 × min(log10(avaliações+1)/log10(500), 1)`. Fase 2: média bayesiana (m=20, C=média da cidade) e pesos editáveis.
+- **Score:** `peso_nota × (nota/5) + peso_volume × min(log10(avaliações+1)/log10(ref), 1)`, pesos normalizados para 100. Padrão 60/40, ref 500. Opcional: média bayesiana `(v·R + m·C)/(v+m)`, C = média da cidade. `scoreParts` no front espelha `public.calc_score`; editável no Ranking (prévia ao vivo).
 - **Agenda do dia:** primeira reunião entre 9h30 e 10h (não sair de casa antes de 6h30); reunião de 1h30; intervalo mínimo de 15 min com horários arredondados a 15 min; almoço de 1h, flexível na janela 12h–14h (entra ao fim da reunião que passa das 12h ou antes de uma que terminaria após as 14h); volta para casa após a última. Exporta .ics com blocos de viagem, deslocamento, reunião, almoço e volta.
 
 ## Status
+- Interface: layout fluido (ocupa a largura da janela), nuvem de palavras das avaliações no Ranking (clique filtra a tabela), arrastar cards no Funil (no toque, segurar 300 ms), reordenar visitas na Rota do dia (alça ou setas; recalcula pelo Google sem otimizar).
 - Feito: protótipo, PRD, Google Cloud, Supabase (schema, RLS, funções), login por link mágico, busca real, rota real, deploy Netlify, geocodificação do endereço de casa.
 - Pendente do lado do Gabriel: confirmar Site URL e Redirect URLs em Supabase → Authentication → URL Configuration (`https://prospec-imob.netlify.app`); preencher o endereço de casa em Configurações e tocar em Localizar.
 
 ## Próximos passos (backlog)
 1. Testar ponta a ponta: login, busca em São José dos Campos/SP, salvar leads, montar rota.
-2. Buscar comentários do Google na ficha (Place Details sob demanda, gravar em `imobiliarias.comentarios`).
-3. Salvar rotas confirmadas em `rotas`/`rota_eventos`.
-4. Convite de membros para a mesma organização (hoje cada cadastro cria uma org).
-5. Score bayesiano e pesos configuráveis; motivo de perda; Google Calendar API no lugar do .ics.
-6. Fase 3: corretores autônomos (campo `tipo` já existe), roteiro de vários dias, PWA.
+2. Salvar rotas confirmadas em `rotas`/`rota_eventos`.
+3. Convite de membros para a mesma organização (hoje cada cadastro cria uma org).
+4. Motivo de perda; Google Calendar API no lugar do .ics.
+5. Fase 3: corretores autônomos (campo `tipo` já existe), roteiro de vários dias, PWA.
