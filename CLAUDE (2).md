@@ -1,0 +1,52 @@
+# CLAUDE.md — Prospecção de Imobiliárias
+
+Contexto para o Claude Code continuar este projeto. Responda sempre em português do Brasil.
+
+## O que é
+App web para prospecção ativa de imobiliárias por cidade, usado pelo Gabriel (desenvolvimento de negócios em loteamentos, Smart Realty, base em São Paulo). Fluxo: buscar imobiliárias no Google Maps → ranking → funil de contato → agenda → rota do dia otimizada (saindo de casa e voltando) → calendário.
+
+Documentos no repositório: `README.md` (escopo e regras), `PASSO-A-PASSO.md` (setup), `prospeccao-imobiliaria-prd-specs.html` (PRD + SPECS completo, com botão de identidade MAIZ/Original).
+
+## Infraestrutura
+- **Repositório:** github.com/goreis10/prospec.imob (branch `main`). Todo push na `main` publica no Netlify.
+- **Netlify:** site `prospec-imob` → https://prospec-imob.netlify.app (site id `62dd571e-b00e-4b24-beca-ebb2af854435`). Sem build: publica a raiz.
+- **Supabase:** projeto `prospeccao-imobiliaria`, ref `uzwgtopkozvnkpihyrow`, região `sa-east-1`, organização GR10, plano gratuito.
+- **Google Cloud:** projeto `imob-prospec`. APIs ativas: Places API (New), Routes API, Geocoding API. Chave restrita a essas três, cotas diárias baixas (SearchText e GetPlace = 30/dia), alerta de orçamento de R$ 50.
+
+## Regras que não podem ser quebradas
+- A chave do Google **nunca** vai para o front nem para o repositório. Ela fica só no secret `GOOGLE_MAPS_KEY` do Supabase e é usada pelas Edge Functions.
+- O front usa apenas a chave pública (anon) do Supabase; a segurança vem das políticas RLS.
+- `index.html` é arquivo único, HTML + JS puro, sem build. Bibliotecas por CDN com versão fixa (supabase-js 2.45.4 via jsDelivr, Leaflet 1.9.4 via cdnjs).
+- Visual minimalista estilo Apple (identidade "Original"); identidade alternativa "MAIZ" (laranja #EA5B0C, fonte Inter) via `data-theme="maiz"`.
+- Textos da interface em português, voz ativa, frases curtas.
+
+## Banco (schema public, todas as tabelas com RLS)
+- `organizacoes`, `perfis` (papel: admin | prospector | sdr | leitor), `configuracoes` (casa + `regras_agenda` jsonb, só o dono vê)
+- `imobiliarias` (única por `place_id`; só o service role grava, via Edge Function)
+- `leads` (relação org × imobiliária; `estagio`: novo | contatado | respondeu | reuniao_marcada | reuniao_feita | parceria | perdido; `score` calculado por trigger)
+- `interacoes` (histórico; mudança de estágio gera registro automático por trigger)
+- `rotas`, `rota_eventos` (criadas, ainda não usadas pelo front)
+- Funções auxiliares de RLS em `privado.minha_org()` e `privado.meu_papel()` (schema fora da API).
+- Trigger em `auth.users`: no primeiro login cria organização, perfil admin e configurações padrão.
+- Migrações aplicadas: `esquema_inicial`, `endurecer_funcoes`. Advisor de segurança sem alertas.
+
+## Edge Functions (verify_jwt = true)
+- `places-search`: POST `{cidade, uf, termo?, pageToken?}` → Text Search (tipo `real_estate_agency`, filtro estrito), upsert em `imobiliarias`, devolve `{resultados[], nextPageToken}` com `na_base`.
+- `route-plan`: POST `{origem:{lat,lng}, paradas:[{lat,lng}], partida}` → Routes API `computeRoutes` com `optimizeWaypointOrder`, casa→paradas→casa; tenta TRAFFIC_AWARE e cai para TRAFFIC_UNAWARE. Devolve `{ordem[], legs[{min,km}], km_total, polyline, transito}`.
+
+## Regras de negócio
+- **Score:** `60 × (nota/5) + 40 × min(log10(avaliações+1)/log10(500), 1)`. Fase 2: média bayesiana (m=20, C=média da cidade) e pesos editáveis.
+- **Agenda do dia:** primeira reunião entre 9h30 e 10h (não sair de casa antes de 6h30); reunião de 1h30; intervalo mínimo de 15 min com horários arredondados a 15 min; almoço de 1h, flexível na janela 12h–14h (entra ao fim da reunião que passa das 12h ou antes de uma que terminaria após as 14h); volta para casa após a última. Exporta .ics com blocos de viagem, deslocamento, reunião, almoço e volta.
+
+## Status
+- Feito: protótipo, PRD, Google Cloud, Supabase (schema, RLS, funções), login por link mágico, busca real, rota real, deploy Netlify.
+- Pendente do lado do Gabriel: confirmar Site URL e Redirect URLs em Supabase → Authentication → URL Configuration (`https://prospec-imob.netlify.app`); preencher coordenadas de casa em Configurações.
+
+## Próximos passos (backlog)
+1. Testar ponta a ponta: login, busca em São José dos Campos/SP, salvar leads, montar rota.
+2. Geocodificar o endereço de casa (Geocoding API via Edge Function) para não exigir lat/lng manual.
+3. Buscar comentários do Google na ficha (Place Details sob demanda, gravar em `imobiliarias.comentarios`).
+4. Salvar rotas confirmadas em `rotas`/`rota_eventos`.
+5. Convite de membros para a mesma organização (hoje cada cadastro cria uma org).
+6. Score bayesiano e pesos configuráveis; motivo de perda; Google Calendar API no lugar do .ics.
+7. Fase 3: corretores autônomos (campo `tipo` já existe), roteiro de vários dias, PWA.
