@@ -33,20 +33,20 @@ Documentos no repositório: `README.md` (escopo e regras), `PASSO-A-PASSO.md` (s
 ## Edge Functions (verify_jwt = true)
 - `places-search`: POST `{cidade, uf, termo?, pageToken?}` → Text Search (tipo `real_estate_agency`, filtro estrito), upsert em `imobiliarias`, devolve `{resultados[], nextPageToken}` com `na_base`.
 - `route-plan`: POST `{origem:{lat,lng}, paradas:[{lat,lng}], partida}` → Routes API `computeRoutes` com `optimizeWaypointOrder`, casa→paradas→casa; tenta TRAFFIC_AWARE e cai para TRAFFIC_UNAWARE. Devolve `{ordem[], legs[{min,km}], km_total, polyline, transito}`.
+- `geocode`: POST `{endereco}` → Geocoding API (região BR, pt-BR). Devolve `{lat, lng, endereco_formatado, parcial}`. Código versionado em `supabase/functions/geocode/`.
 
 ## Regras de negócio
 - **Score:** `60 × (nota/5) + 40 × min(log10(avaliações+1)/log10(500), 1)`. Fase 2: média bayesiana (m=20, C=média da cidade) e pesos editáveis.
 - **Agenda do dia:** primeira reunião entre 9h30 e 10h (não sair de casa antes de 6h30); reunião de 1h30; intervalo mínimo de 15 min com horários arredondados a 15 min; almoço de 1h, flexível na janela 12h–14h (entra ao fim da reunião que passa das 12h ou antes de uma que terminaria após as 14h); volta para casa após a última. Exporta .ics com blocos de viagem, deslocamento, reunião, almoço e volta.
 
 ## Status
-- Feito: protótipo, PRD, Google Cloud, Supabase (schema, RLS, funções), login por link mágico, busca real, rota real, deploy Netlify.
-- Pendente do lado do Gabriel: confirmar Site URL e Redirect URLs em Supabase → Authentication → URL Configuration (`https://prospec-imob.netlify.app`); preencher coordenadas de casa em Configurações.
+- Feito: protótipo, PRD, Google Cloud, Supabase (schema, RLS, funções), login por link mágico, busca real, rota real, deploy Netlify, geocodificação do endereço de casa.
+- Pendente do lado do Gabriel: confirmar Site URL e Redirect URLs em Supabase → Authentication → URL Configuration (`https://prospec-imob.netlify.app`); preencher o endereço de casa em Configurações e tocar em Localizar.
 
 ## Próximos passos (backlog)
 1. Testar ponta a ponta: login, busca em São José dos Campos/SP, salvar leads, montar rota.
-2. Geocodificar o endereço de casa (Geocoding API via Edge Function) para não exigir lat/lng manual.
-3. Buscar comentários do Google na ficha (Place Details sob demanda, gravar em `imobiliarias.comentarios`).
-4. Salvar rotas confirmadas em `rotas`/`rota_eventos`.
-5. Convite de membros para a mesma organização (hoje cada cadastro cria uma org).
-6. Score bayesiano e pesos configuráveis; motivo de perda; Google Calendar API no lugar do .ics.
-7. Fase 3: corretores autônomos (campo `tipo` já existe), roteiro de vários dias, PWA.
+2. Buscar comentários do Google na ficha (Place Details sob demanda, gravar em `imobiliarias.comentarios`).
+3. Salvar rotas confirmadas em `rotas`/`rota_eventos`.
+4. Convite de membros para a mesma organização (hoje cada cadastro cria uma org).
+5. Score bayesiano e pesos configuráveis; motivo de perda; Google Calendar API no lugar do .ics.
+6. Fase 3: corretores autônomos (campo `tipo` já existe), roteiro de vários dias, PWA.
