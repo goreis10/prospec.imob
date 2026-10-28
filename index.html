@@ -171,11 +171,12 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
 <div class="seg" id="temaSeg"><button data-t="original">Original</button><button data-t="maiz">MAIZ</button></div>
 <h2>Ponto de partida</h2>
 <div class="field"><label>Endereço de casa</label><input id="cfEnd" placeholder="Rua, número, bairro, cidade"></div>
+<div class="row"><button class="btn ghost" id="cfGeoBtn">Localizar endereço no mapa</button></div>
 <div class="grid2">
 <div class="field"><label>Latitude de casa</label><input id="cfLat" type="number" step="any"></div>
 <div class="field"><label>Longitude de casa</label><input id="cfLng" type="number" step="any"></div>
 </div>
-<p class="note">No Google Maps, toque e segure sobre a casa e copie os números que aparecem. Na próxima versão o endereço vira coordenadas sozinho.</p>
+<p class="note" id="cfGeo">Digite o endereço e toque em Localizar. As coordenadas se preenchem sozinhas. Ao salvar, o app localiza o endereço se ele mudou.</p>
 <h2>Agenda</h2>
 <div class="grid2">
 <div class="field"><label>Primeira reunião a partir de</label><input id="cfJIni" type="time"></div>
@@ -212,7 +213,7 @@ const $=s=>document.querySelector(s);
 const local={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const DEF={end:'',lat:-23.5505,lng:-46.6333,jIni:'09:30',jFim:'10:00',saida:'06:30',dur:90,aIni:'12:00',aFim:'14:00',aDur:60,folga:15,vc:30,ve:80};
 const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuniao',aIni:'almoco_ini',aFim:'almoco_fim',aDur:'almoco_dur',folga:'folga',vc:'vel_cidade',ve:'vel_estrada'};
-let cfg={...DEF},me=null,leads=[],results=[],nextToken=null,rota=null,map=null,page='busca',booted=false;
+let cfg={...DEF},geoEnd=null,me=null,leads=[],results=[],nextToken=null,rota=null,map=null,page='busca',booted=false;
 const ST=[['novo','Novo'],['contatado','Contatado'],['respondeu','Respondeu'],['reuniao_marcada','Reunião marcada'],['reuniao_feita','Reunião feita'],['parceria','Parceria'],['perdido','Perdido']];
 const LAB=Object.fromEntries(ST),IDX=Object.fromEntries(ST.map((s,i)=>[s[0],i]));
 const UFS='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
@@ -251,7 +252,7 @@ async function boot(session){
     const {data:p,error:pe}=await sb.from('perfis').select('id,org_id,papel,nome').eq('id',uid).single();if(pe)throw pe;
     me=p;
     const {data:c}=await sb.from('configuracoes').select('*').eq('user_id',uid).maybeSingle();
-    if(c){cfg.end=c.casa_endereco||'';if(c.casa_lat!=null)cfg.lat=c.casa_lat;if(c.casa_lng!=null)cfg.lng=c.casa_lng;
+    if(c){cfg.end=c.casa_endereco||'';if(c.casa_lat!=null)cfg.lat=c.casa_lat;if(c.casa_lng!=null)cfg.lng=c.casa_lng;if(c.casa_lat!=null)geoEnd=cfg.end;
       const r=c.regras_agenda||{};for(const[k,col]of Object.entries(RMAP))if(r[col]!=null)cfg[k]=r[col]}
     await loadLeads();
     $('#nav').hidden=false;$('#cfgQuem').textContent='Conectado como '+session.user.email+' · '+me.papel+'.';
@@ -452,7 +453,21 @@ $('#ics').onclick=()=>{
 /* ---------- Configurações ---------- */
 const CF={cfEnd:'end',cfLat:'lat',cfLng:'lng',cfJIni:'jIni',cfJFim:'jFim',cfSaida:'saida',cfDur:'dur',cfAIni:'aIni',cfAFim:'aFim',cfADur:'aDur',cfFolga:'folga',cfVC:'vc',cfVE:'ve'};
 function renderCfg(){Object.entries(CF).forEach(([id,k])=>$('#'+id).value=cfg[k])}
+async function geocodificar(){
+  const end=$('#cfEnd').value.trim();if(!end)throw new Error('Digite o endereço de casa');
+  const {data,error}=await sb.functions.invoke('geocode',{body:{endereco:end}});
+  if(error){let m=error.message;try{const j=await error.context.json();m=j.erro||m}catch(_){}throw new Error(m)}
+  $('#cfLat').value=data.lat;$('#cfLng').value=data.lng;geoEnd=end;
+  $('#cfGeo').textContent='Localizado: '+data.endereco_formatado+'.'+(data.parcial?' Resultado aproximado. Confira o número e o bairro.':'');
+}
+$('#cfGeoBtn').onclick=async()=>{
+  const b=$('#cfGeoBtn');b.disabled=true;
+  try{await geocodificar();toast('Endereço localizado. Salve para usar na rota.')}catch(e){$('#cfGeo').textContent='Não localizei o endereço: '+e.message}
+  finally{b.disabled=false}
+};
 $('#salvarCfg').onclick=async()=>{
+  const end=$('#cfEnd').value.trim();
+  if(end&&end!==geoEnd){try{await geocodificar()}catch(e){$('#cfGeo').textContent='Não localizei o endereço: '+e.message+'. Salvei as coordenadas digitadas.'}}
   Object.entries(CF).forEach(([id,k])=>{const v=$('#'+id).value;cfg[k]=typeof DEF[k]==='number'?+v:v});
   const regras={};for(const[k,col]of Object.entries(RMAP))regras[col]=cfg[k];
   const {error}=await sb.from('configuracoes').upsert({user_id:me.id,casa_endereco:cfg.end,casa_lat:cfg.lat,casa_lng:cfg.lng,regras_agenda:regras});
