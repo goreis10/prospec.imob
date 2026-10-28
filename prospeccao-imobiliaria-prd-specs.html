@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="maiz">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Prospecção de Imobiliárias — PRD + SPECS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root, [data-theme="maiz"] {
+  --orange: #EA5B0C; --gray: #575756; --black: #181B1C;
+  --silver: #706F6F; --light: #E7E6E6; --white: #FFFFFF;
+  --radius: 6px;
+  --accent-rgb: 234,91,12; --accent-dark: #c44a08;
+  --side-bg: #f8f8f8; --topbar-line: #2a2d2e;
+  --font: 'Inter','Helvetica Neue',Arial,sans-serif; --body-weight: 300;
+}
+/* Identidade original do app: minimalista, estilo Apple */
+[data-theme="original"] {
+  --orange: #0071E3; --gray: #6E6E73; --black: #1D1D1F;
+  --silver: #86868B; --light: #E8E8ED; --white: #FFFFFF;
+  --radius: 12px;
+  --accent-rgb: 0,113,227; --accent-dark: #0058B0;
+  --side-bg: #F5F5F7; --topbar-line: #333336;
+  --font: -apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif; --body-weight: 400;
+}
+
+body { font-family:var(--font); background:var(--white); color:var(--black); font-size:15px; font-weight:var(--body-weight); line-height:1.6; -webkit-font-smoothing:antialiased; }
+
+/* TOPBAR */
+.topbar { position:sticky; top:0; z-index:100; background:var(--black); border-bottom:1px solid var(--topbar-line); display:flex; align-items:center; justify-content:space-between; gap:16px; padding:0 32px; height:56px; }
+.logo { display:flex; align-items:center; gap:10px; }
+.logo-text { font-size:18px; font-weight:700; letter-spacing:0.08em; color:var(--white); }
+.logo-text span { color:var(--orange); }
+.logo-badge { font-size:10px; font-weight:500; letter-spacing:0.06em; background:rgba(var(--accent-rgb),0.15); color:var(--orange); border:1px solid rgba(var(--accent-rgb),0.3); border-radius:99px; padding:2px 8px; text-transform:uppercase; }
+.topbar-right { display:flex; align-items:center; gap:20px; }
+.topbar-meta { font-size:12px; color:var(--silver); }
+.theme-switch { display:flex; background:rgba(255,255,255,0.08); border-radius:99px; padding:3px; }
+.theme-switch button { font:inherit; font-size:12px; font-weight:500; color:rgba(255,255,255,0.65); background:none; border:0; border-radius:99px; padding:4px 12px; cursor:pointer; }
+.theme-switch button.on { background:var(--orange); color:#fff; }
+.theme-switch button:focus-visible { outline:2px solid var(--orange); outline-offset:2px; }
+
+/* LAYOUT */
+.shell { display:flex; min-height:calc(100vh - 56px); }
+
+/* SIDEBAR */
+.sidenav { width:240px; flex-shrink:0; background:var(--side-bg); border-right:1px solid var(--light); padding:24px 0; position:sticky; top:56px; height:calc(100vh - 56px); overflow-y:auto; }
+.sidenav-section { margin-bottom:4px; }
+.sidenav-label { font-size:10px; font-weight:600; letter-spacing:0.1em; color:var(--silver); text-transform:uppercase; padding:12px 24px 6px; }
+.sidenav-item { display:block; width:100%; text-align:left; padding:7px 24px; font-family:inherit; font-size:13.5px; font-weight:400; color:var(--gray); background:none; border:none; cursor:pointer; border-left:2px solid transparent; transition:all 0.15s; }
+.sidenav-item:hover { color:var(--black); background:rgba(0,0,0,0.04); }
+.sidenav-item.active { color:var(--orange); border-left-color:var(--orange); background:rgba(var(--accent-rgb),0.06); font-weight:500; }
+
+/* CONTENT */
+.content { flex:1; padding:48px 56px; max-width:900px; }
+.section { display:none; }
+.section.active { display:block; }
+
+/* TYPOGRAPHY */
+.page-label { font-size:11px; font-weight:600; letter-spacing:0.1em; color:var(--orange); text-transform:uppercase; margin-bottom:8px; }
+h1 { font-size:28px; font-weight:700; line-height:1.2; color:var(--black); margin-bottom:8px; }
+h2 { font-size:20px; font-weight:600; color:var(--black); margin:40px 0 16px; padding-bottom:10px; border-bottom:1px solid var(--light); }
+h3 { font-size:15px; font-weight:600; color:var(--black); margin:28px 0 10px; }
+p { margin-bottom:12px; color:var(--black); }
+.lead { font-size:16px; font-weight:300; color:var(--gray); line-height:1.7; margin-bottom:32px; }
+hr { border:none; border-top:1px solid var(--light); margin:32px 0; }
+code { font-family:'Courier New',monospace; font-size:13px; background:var(--light); padding:1px 5px; border-radius:3px; }
+ul.plain { margin:8px 0 12px 20px; font-size:14px; }
+ul.plain li { margin:4px 0; }
+
+/* CALLOUT */
+.callout { border-left:3px solid var(--orange); background:rgba(var(--accent-rgb),0.05); padding:14px 18px; border-radius:0 var(--radius) var(--radius) 0; margin:20px 0; }
+.callout p { margin:0; font-size:14px; }
+.callout.info { border-left-color:#3B82F6; background:rgba(59,130,246,0.05); }
+.callout.success { border-left-color:#10B981; background:rgba(16,185,129,0.05); }
+.callout.warn { border-left-color:#F59E0B; background:rgba(245,158,11,0.05); }
+
+/* CARDS */
+.card-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; margin:20px 0; }
+.card { border:1px solid var(--light); border-radius:var(--radius); padding:20px; background:var(--white); transition:border-color 0.15s; }
+.card:hover { border-color:var(--orange); }
+.card-icon { font-size:22px; margin-bottom:10px; }
+.card-title { font-size:14px; font-weight:600; margin-bottom:6px; }
+.card-desc { font-size:13px; color:var(--gray); font-weight:400; }
+
+/* TABLE */
+.table-wrap { overflow-x:auto; margin:16px 0; }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+thead tr { border-bottom:2px solid var(--black); }
+th { text-align:left; padding:10px 14px; font-weight:600; font-size:12px; letter-spacing:0.04em; color:var(--gray); text-transform:uppercase; }
+td { padding:10px 14px; border-bottom:1px solid var(--light); vertical-align:top; }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:#fafafa; }
+
+/* BADGES */
+.badge { display:inline-block; font-size:11px; font-weight:500; padding:2px 8px; border-radius:99px; letter-spacing:0.03em; white-space:nowrap; }
+.badge-orange { background:rgba(var(--accent-rgb),0.12); color:var(--accent-dark); }
+.badge-gray   { background:var(--light); color:var(--gray); }
+.badge-green  { background:rgba(16,185,129,0.12); color:#065f46; }
+.badge-blue   { background:rgba(59,130,246,0.12); color:#1e40af; }
+.badge-yellow { background:rgba(245,158,11,0.12); color:#92400e; }
+.badge-red    { background:rgba(239,68,68,0.12); color:#991b1b; }
+
+/* PERSONA */
+.persona-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin:20px 0; }
+.persona { border:1px solid var(--light); border-radius:var(--radius); padding:24px; }
+.persona-role { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--orange); margin-bottom:6px; }
+.persona-name { font-size:16px; font-weight:600; margin-bottom:8px; }
+.persona-desc { font-size:13px; color:var(--gray); margin-bottom:14px; }
+.persona-goals { list-style:none; }
+.persona-goals li { font-size:13px; padding:3px 0; display:flex; gap:8px; align-items:flex-start; }
+.persona-goals li::before { content:'→'; color:var(--orange); font-weight:500; flex-shrink:0; margin-top:1px; }
+
+/* FEATURE BLOCKS */
+.feature-block { margin:24px 0; padding:24px; border:1px solid var(--light); border-radius:var(--radius); }
+.feature-header { display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+.feature-num { width:28px; height:28px; border-radius:50%; background:var(--orange); color:var(--white); font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.feature-title { font-size:16px; font-weight:600; }
+.story { font-size:13px; padding:7px 0; border-top:1px solid var(--light); display:flex; gap:10px; }
+.story:first-child { border-top:none; }
+.story-role { font-weight:500; color:var(--orange); white-space:nowrap; }
+
+/* DATA MODELS */
+.model-block { margin:20px 0; }
+.model-name { font-size:14px; font-weight:700; color:var(--orange); font-family:'Courier New',monospace; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+.model-fields { border:1px solid var(--light); border-radius:var(--radius); overflow:hidden; }
+.field-row { display:grid; grid-template-columns:180px 130px 1fr; font-size:13px; border-bottom:1px solid var(--light); }
+.field-row:last-child { border-bottom:none; }
+.field-row:nth-child(even) { background:#fafafa; }
+.field-row > * { padding:7px 12px; }
+.field-name { font-family:'Courier New',monospace; font-weight:500; }
+.field-type { color:var(--silver); font-family:'Courier New',monospace; font-size:12px; }
+.field-desc { color:var(--gray); }
+.field-header { background:var(--black); color:rgba(255,255,255,0.7); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; }
+
+/* FLOW */
+.flow { display:flex; align-items:center; gap:0; margin:20px 0; flex-wrap:wrap; row-gap:8px; }
+.flow-step { background:var(--light); border-radius:var(--radius); padding:10px 16px; font-size:13px; font-weight:500; }
+.flow-step.highlight { background:var(--orange); color:var(--white); }
+.flow-arrow { color:var(--orange); padding:0 8px; font-size:16px; }
+
+/* ARCHITECTURE */
+.arch-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:20px 0; }
+.arch-box { border:1px solid var(--light); border-radius:var(--radius); padding:20px; }
+.arch-layer { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--orange); margin-bottom:8px; }
+.arch-tech { font-size:14px; font-weight:600; margin-bottom:6px; }
+.arch-desc { font-size:12px; color:var(--gray); }
+
+/* KPI */
+.kpi-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:20px 0; }
+.kpi { border:1px solid var(--light); border-radius:var(--radius); padding:20px; text-align:center; }
+.kpi-val { font-size:28px; font-weight:700; color:var(--orange); line-height:1; }
+.kpi-label { font-size:12px; color:var(--gray); margin-top:4px; }
+
+/* TAGS */
+.tag-list { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.tag { background:var(--light); color:var(--gray); font-size:12px; font-weight:500; padding:4px 10px; border-radius:99px; }
+
+/* PRINT BUTTON */
+.print-btn { position:fixed; bottom:24px; right:24px; background:var(--orange); color:var(--white); border:none; border-radius:var(--radius); padding:10px 18px; font-family:inherit; font-size:13px; font-weight:500; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 4px 12px rgba(var(--accent-rgb),0.3); transition:opacity 0.15s; }
+.print-btn:hover { opacity:0.9; }
+
+.swatch { display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align:-2px; margin-right:6px; border:1px solid rgba(0,0,0,0.1); }
+
+@media (max-width:768px) { .sidenav { display:none; } .content { padding:24px 20px; } .persona-grid,.arch-grid,.kpi-grid { grid-template-columns:1fr; } .topbar { padding:0 16px; } .topbar-meta { display:none; } .field-row { grid-template-columns:130px 100px 1fr; } }
+@media print { .sidenav,.print-btn,.theme-switch { display:none; } .section { display:block !important; page-break-after:always; } .topbar { position:static; } .content { max-width:none; padding:24px; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">
+    <span class="logo-text">PROSPEC<span>IMOB</span></span>
+    <span class="logo-badge">Prospecção</span>
+  </div>
+  <div class="topbar-right">
+    <div class="theme-switch" role="group" aria-label="Identidade visual">
+      <button data-t="maiz" class="on" aria-pressed="true">MAIZ</button>
+      <button data-t="original" aria-pressed="false">Original</button>
+    </div>
+    <div class="topbar-meta">PRD + SPECS · v1.0 · Outubro 2026</div>
+  </div>
+</header>
+
+<div class="shell">
+<nav class="sidenav">
+  <div class="sidenav-section">
+    <div class="sidenav-label">Visão Geral</div>
+    <button class="sidenav-item active" onclick="show('overview',this)">Introdução</button>
+    <button class="sidenav-item" onclick="show('personas',this)">Personas</button>
+    <button class="sidenav-item" onclick="show('metrics',this)">Métricas de Sucesso</button>
+  </div>
+  <div class="sidenav-section">
+    <div class="sidenav-label">PRD</div>
+    <button class="sidenav-item" onclick="show('features',this)">Funcionalidades MVP</button>
+    <button class="sidenav-item" onclick="show('stories',this)">User Stories</button>
+    <button class="sidenav-item" onclick="show('ux',this)">UX &amp; Design</button>
+    <button class="sidenav-item" onclick="show('nfr',this)">Req. Não Funcionais</button>
+    <button class="sidenav-item" onclick="show('rules',this)">Algoritmos &amp; Regras</button>
+  </div>
+  <div class="sidenav-section">
+    <div class="sidenav-label">SPECS</div>
+    <button class="sidenav-item" onclick="show('arch',this)">Arquitetura</button>
+    <button class="sidenav-item" onclick="show('models',this)">Modelos de Dados</button>
+    <button class="sidenav-item" onclick="show('api',this)">APIs</button>
+    <button class="sidenav-item" onclick="show('integrations',this)">Integrações Externas</button>
+    <button class="sidenav-item" onclick="show('flows',this)">Fluxos de Sistema</button>
+    <button class="sidenav-item" onclick="show('roles',this)">Controle de Acesso</button>
+  </div>
+  <div class="sidenav-section">
+    <div class="sidenav-label">Roadmap</div>
+    <button class="sidenav-item" onclick="show('roadmap',this)">Fases &amp; Backlog</button>
+  </div>
+</nav>
+
+<main class="content">
+
+<!-- ================= OVERVIEW ================= -->
+<section id="overview" class="section active">
+  <div class="page-label">Documento de Requisitos de Produto</div>
+  <h1>Prospecção de Imobiliárias</h1>
+  <p class="lead">Ferramenta web para prospecção ativa de imobiliárias parceiras por cidade: levantar os leads no Google Maps, priorizar os melhores, conduzir o contato e transformar uma semana de prospecção em um dia de visitas com rota, horários e calendário prontos.</p>
+
+  <div class="callout">
+    <p><strong>Visão:</strong> em menos de uma hora, sair de "quero vender em São José dos Campos" para uma agenda de quatro a cinco reuniões confirmadas, na melhor ordem, com saída de casa, almoço e volta já no calendário.</p>
+  </div>
+
+  <h2>Contexto e problema</h2>
+  <div class="card-grid">
+    <div class="card"><div class="card-icon">🗺️</div><div class="card-title">Levantamento manual</div><div class="card-desc">Hoje a lista de imobiliárias de uma cidade nova é montada à mão no Google Maps, copiando nome, telefone e nota para uma planilha.</div></div>
+    <div class="card"><div class="card-icon">⚖️</div><div class="card-title">Sem critério de prioridade</div><div class="card-desc">Uma imobiliária nota 5,0 com 3 avaliações e outra nota 4,6 com 400 aparecem iguais. Falta um ranking que separe o parceiro relevante do irrelevante.</div></div>
+    <div class="card"><div class="card-icon">📞</div><div class="card-title">Contato sem histórico</div><div class="card-desc">Ligações e mensagens se perdem entre WhatsApp, e-mail e anotações. Ninguém sabe quem já respondeu nem quando retornar.</div></div>
+    <div class="card"><div class="card-icon">🚗</div><div class="card-title">Dia de visita mal aproveitado</div><div class="card-desc">Reuniões marcadas sem olhar o trajeto geram ida e volta pela cidade, almoço espremido e menos visitas por viagem.</div></div>
+  </div>
+
+  <h2>Objetivos</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Objetivo</th><th>Como medimos</th><th>Meta MVP</th></tr></thead>
+    <tbody>
+      <tr><td>Reduzir o tempo de levantamento de uma cidade</td><td>Tempo da busca até a lista salva</td><td>&lt; 15 min por cidade</td></tr>
+      <tr><td>Priorizar os parceiros com mais tração local</td><td>% de reuniões com o top 10 do ranking</td><td>≥ 70%</td></tr>
+      <tr><td>Rastrear todo contato</td><td>% de leads contatados com histórico registrado</td><td>100%</td></tr>
+      <tr><td>Aproveitar melhor o dia de visita</td><td>Reuniões realizadas por dia na cidade</td><td>4 a 5</td></tr>
+      <tr><td>Agenda pronta sem retrabalho</td><td>Tempo para montar o dia, do aceite ao calendário</td><td>&lt; 10 min</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Escopo do MVP</h2>
+  <div class="callout success"><p><strong>Incluído:</strong> busca por cidade via Google Places, seleção e cadastro de leads, ranking de prioridade, funil de contato com histórico, ficha da imobiliária com WhatsApp e mapa, agenda de reuniões, rota do dia otimizada com regras de horário e almoço, exportação .ics, configurações pessoais e persistência no Supabase com login.</p></div>
+  <div class="callout warn"><p><strong>Fora do escopo do MVP:</strong> corretores autônomos (o campo <code>tipo</code> já fica preparado), envio automático de mensagens, integração bidirecional com Google Calendar, multiempresa, app nativo e gestão do contrato de parceria após a reunião.</p></div>
+</section>
+
+<!-- ================= PERSONAS ================= -->
+<section id="personas" class="section">
+  <div class="page-label">PRD — Usuários</div>
+  <h1>Personas</h1>
+  <p class="lead">O produto nasce para quem faz desenvolvimento de negócios em loteamentos e precisa de uma rede de imobiliárias vendendo os lotes em cada praça.</p>
+
+  <div class="persona-grid">
+    <div class="persona">
+      <div class="persona-role">Prospector de campo · usuário principal</div>
+      <div class="persona-name">Gabriel Santos</div>
+      <div class="persona-desc">Desenvolvimento de negócios em loteamentos, baseado em São Paulo. Abre praças novas no interior paulista e no Nordeste e vai pessoalmente às cidades para fechar parcerias de venda.</div>
+      <ul class="persona-goals">
+        <li>Saber em minutos quais imobiliárias importam em uma cidade</li>
+        <li>Concentrar as visitas em um único dia por cidade</li>
+        <li>Chegar à reunião sabendo nota, comentários e histórico do contato</li>
+        <li>Ter saída, reuniões, almoço e volta no calendário sem digitar nada</li>
+        <li>Comparar cidades para decidir onde vale lançar</li>
+      </ul>
+    </div>
+    <div class="persona">
+      <div class="persona-role">Assistente comercial (SDR)</div>
+      <div class="persona-name">Juliana Prado</div>
+      <div class="persona-desc">Faz o primeiro contato por telefone e WhatsApp e agenda as reuniões. Trabalha em lote: 30 a 50 imobiliárias por semana.</div>
+      <ul class="persona-goals">
+        <li>Ver uma fila clara de quem contatar hoje</li>
+        <li>Abrir o WhatsApp com um toque e registrar o retorno</li>
+        <li>Propor horários que já respeitem o trajeto do dia</li>
+        <li>Não ligar duas vezes para a mesma imobiliária</li>
+      </ul>
+    </div>
+    <div class="persona">
+      <div class="persona-role">Diretor comercial</div>
+      <div class="persona-name">Ricardo Almeida</div>
+      <div class="persona-desc">Acompanha a expansão da rede de parceiros e decide onde investir tempo de viagem.</div>
+      <ul class="persona-goals">
+        <li>Ver o funil por cidade sem pedir planilha</li>
+        <li>Saber quantas reuniões viraram parceria</li>
+        <li>Comparar o custo de viagem com o resultado</li>
+        <li>Garantir que os dados ficam na empresa, não no celular de alguém</li>
+      </ul>
+    </div>
+    <div class="persona">
+      <div class="persona-role">Dono de imobiliária · persona externa</div>
+      <div class="persona-name">Marcos Tavares</div>
+      <div class="persona-desc">Sócio de uma imobiliária média em São José dos Campos. Recebe muitas propostas de incorporadoras e tem pouco tempo.</div>
+      <ul class="persona-goals">
+        <li>Receber um contato objetivo, com horário certo</li>
+        <li>Reunião pontual e curta, sem atraso de quem vem de longe</li>
+        <li>Entender rápido o produto e a comissão</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Jornadas críticas</h2>
+  <h3>Abrir uma cidade nova</h3>
+  <div class="flow"><span class="flow-step">Buscar cidade</span><span class="flow-arrow">→</span><span class="flow-step">Revisar resultados</span><span class="flow-arrow">→</span><span class="flow-step highlight">Salvar como leads</span><span class="flow-arrow">→</span><span class="flow-step">Ranking</span></div>
+  <h3>Do contato à reunião</h3>
+  <div class="flow"><span class="flow-step">Fila de contato</span><span class="flow-arrow">→</span><span class="flow-step">WhatsApp / ligação</span><span class="flow-arrow">→</span><span class="flow-step">Registrar retorno</span><span class="flow-arrow">→</span><span class="flow-step highlight">Horário sugerido pela rota</span><span class="flow-arrow">→</span><span class="flow-step">Reunião marcada</span></div>
+  <h3>Dia de visita</h3>
+  <div class="flow"><span class="flow-step">Escolher cidade e data</span><span class="flow-arrow">→</span><span class="flow-step highlight">Rota otimizada</span><span class="flow-arrow">→</span><span class="flow-step">Exportar calendário</span><span class="flow-arrow">→</span><span class="flow-step">Reuniões</span><span class="flow-arrow">→</span><span class="flow-step">Registrar resultado</span></div>
+</section>
+
+<!-- ================= METRICS ================= -->
+<section id="metrics" class="section">
+  <div class="page-label">PRD — Sucesso</div>
+  <h1>Métricas de Sucesso</h1>
+  <p class="lead">O produto funciona se cada viagem rende mais reuniões e mais parcerias, com menos tempo gasto antes dela.</p>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-val">4–5</div><div class="kpi-label">Reuniões por dia de visita</div></div>
+    <div class="kpi"><div class="kpi-val">&lt; 1h</div><div class="kpi-label">Da busca à agenda pronta</div></div>
+    <div class="kpi"><div class="kpi-val">≥ 30%</div><div class="kpi-label">Contatados que viram reunião</div></div>
+  </div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Métrica</th><th>Categoria</th><th>Definição</th><th>Meta</th></tr></thead>
+    <tbody>
+      <tr><td>Leads por cidade</td><td><span class="badge badge-blue">Captação</span></td><td>Imobiliárias salvas por cidade buscada</td><td>≥ 15</td></tr>
+      <tr><td>Taxa de resposta</td><td><span class="badge badge-orange">Funil</span></td><td>Respondeu ÷ Contatado</td><td>≥ 50%</td></tr>
+      <tr><td>Taxa de agendamento</td><td><span class="badge badge-orange">Funil</span></td><td>Reunião marcada ÷ Contatado</td><td>≥ 30%</td></tr>
+      <tr><td>Comparecimento</td><td><span class="badge badge-orange">Funil</span></td><td>Reunião feita ÷ Reunião marcada</td><td>≥ 85%</td></tr>
+      <tr><td>Pontualidade</td><td><span class="badge badge-green">Rota</span></td><td>Reuniões iniciadas até 10 min do horário</td><td>≥ 90%</td></tr>
+      <tr><td>Km por reunião</td><td><span class="badge badge-green">Rota</span></td><td>Km total do dia ÷ reuniões feitas</td><td>Queda de 20% vs. agenda manual</td></tr>
+      <tr><td>Parcerias fechadas</td><td><span class="badge badge-yellow">Negócio</span></td><td>Imobiliárias que assinaram parceria por cidade</td><td>≥ 3 por praça</td></tr>
+      <tr><td>Uso semanal</td><td><span class="badge badge-gray">Adoção</span></td><td>Semanas com ao menos um contato registrado</td><td>100% durante campanha</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Critérios de go-live</h2>
+  <div class="callout success"><p>Uma busca real pela Places API retorna e salva leads de São José dos Campos com nome, telefone, nota, avaliações e coordenadas.</p></div>
+  <div class="callout success"><p>A rota do dia com quatro reuniões respeita início entre 9h30 e 10h, almoço na janela 12h–14h e volta para casa, usando tempos da Routes API.</p></div>
+  <div class="callout success"><p>O arquivo .ics importa no Google Calendar com os blocos separados de viagem, deslocamento, reunião e almoço.</p></div>
+  <div class="callout success"><p>Dados persistem no Supabase com login: o mesmo lead aparece no celular e no computador.</p></div>
+  <div class="callout success"><p>A chave do Google não aparece no código do navegador; todas as chamadas passam pelo servidor.</p></div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section id="features" class="section">
+  <div class="page-label">PRD — MVP</div>
+  <h1>Funcionalidades MVP</h1>
+  <p class="lead">Sete módulos, na ordem em que o prospector usa no dia a dia.</p>
+
+  <div class="feature-block">
+    <div class="feature-header"><div class="feature-num">1</div><div class="feature-title">Busca por cidade</div><span class="badge badge-orange">P0</span></div>
+    <p>Digita a cidade e recebe as imobiliárias do Google Maps com nome, endereço, telefone, site, nota, número de avaliações, até cinco comentários e coordenadas. Marca as que interessam e salva como leads. <strong>Por quê:</strong> substitui horas de copiar e colar e garante dado padronizado para o ranking e a rota.</p>
+    <div class="tag-list"><span class="tag">Places API (New)</span><span class="tag">Text Search</span><span class="tag">Deduplicação por place_id</span><span class="tag">Paginação</span></div>
+  </div>
+
+  <div class="feature-block">
+    <div class="feature-header"><div class="feature-num">2</div><div class="feature-title">Ranking de prioridade</div><span class="badge badge-orange">P0</span></div>
+    <p>Ordena os leads por uma nota de 0 a 100 que combina a nota do Google e o volume de avaliações, com filtro por cidade e estágio. <strong>Por quê:</strong> volume de avaliações indica operação ativa e carteira relevante; nota sozinha engana com poucas avaliações.</p>
+    <div class="tag-list"><span class="tag">Score 0–100</span><span class="tag">Filtro por cidade</span><span class="tag">Fórmula configurável (fase 2)</span></div>
+  </div>
+
+  <div class="feature-block">
+    <div class="feature-header"><div class="feature-num">3</div><div class="feature-title">Funil de contato</div><span class="badge badge-orange">P0</span></div>
+    <p>Quadro com cinco estágios: Novo, Contatado, Respondeu, Reunião marcada, Reunião feita. Cada mudança gera registro automático no histórico. <strong>Por quê:</strong> dá à SDR uma fila clara e ao diretor a conversão por cidade.</p>
+    <div class="tag-list"><span class="tag">Kanban</span><span class="tag">Histórico automático</span><span class="tag">Motivo de perda (fase 2)</span></div>
+  </div>
+
+  <div class="feature-block">
+    <div class="feature-header"><div class="feature-num">4</div><div class="feature-title">Ficha da imobiliária</div><span class="badge badge-orange">P0</span></div>
+    <p>Dados do Google, atalhos para WhatsApp, ligação e mapa, comentários, anotações livres, data da reunião e linha do tempo de contatos. <strong>Por quê:</strong> chegar à reunião sabendo o que o mercado fala da imobiliária muda o tom da conversa.</p>
+    <div class="tag-list"><span class="tag">wa.me</span><span class="tag">tel:</span><span class="tag">Histórico</span></div>
+  </div>
+
+  <div class="feature-block">
+    <div class="feature-header"><div class="feature-num">5</div><div class="feature-title">Agenda</div><span class="badge badge-orange">P0</span></div>
+    <p>Reuniões marcadas agrupadas por dia e cidade, com acesso direto à ficha. <strong>Por quê:</strong> visão única do que está confirmado antes da viagem.</p>
+    <div class="tag-list"><span class="tag">Agrupado por dia</span><span class="tag">Filtro por cidade</span></div>
+  </div>
+
+  <div class="feature-block">
+    <div class="feature-header"><div class="feature-num">6</div><div class="feature-title">Rota do dia</div><span class="badge badge-orange">P0</span></div>
+    <p>Escolhe cidade e data, seleciona as imobiliárias e recebe a ordem ótima saindo de casa e voltando, com horários sugeridos, almoço encaixado, mapa e exportação .ics. Os horários podem ser aplicados aos leads com um toque. <strong>Por quê:</strong> é o diferencial do produto; transforma uma lista de contatos em um dia de trabalho executável.</p>
+    <div class="tag-list"><span class="tag">Routes API</span><span class="tag">optimizeWaypointOrder</span><span class="tag">Janela de almoço</span><span class="tag">.ics</span></div>
+  </div>
+
+  <div class="feature-block">
+    <div class="feature-header"><div class="feature-num">7</div><div class="feature-title">Configurações e conta</div><span class="badge badge-yellow">P1</span></div>
+    <p>Login, endereço de casa geocodificado, regras da agenda (início, duração, almoço, intervalo), velocidades de fallback e backup em JSON. <strong>Por quê:</strong> as regras mudam por pessoa e por praça; precisam ser ajustáveis sem mexer no código.</p>
+    <div class="tag-list"><span class="tag">Supabase Auth</span><span class="tag">Geocoding</span><span class="tag">Backup JSON</span></div>
+  </div>
+</section>
+
+<!-- ================= STORIES ================= -->
+<section id="stories" class="section">
+  <div class="page-label">PRD — User Stories</div>
+  <h1>User Stories</h1>
+  <p class="lead">Escritas a partir do uso real em campo.</p>
+
+  <h2>Busca e cadastro</h2>
+  <div class="feature-block">
+    <div class="story"><span class="story-role">Prospector</span><span>Quero buscar todas as imobiliárias de uma cidade para não montar a lista à mão.</span></div>
+    <div class="story"><span class="story-role">Prospector</span><span>Quero ver nota e número de avaliações antes de salvar para descartar as irrelevantes.</span></div>
+    <div class="story"><span class="story-role">Prospector</span><span>Quero que imobiliárias já salvas apareçam marcadas para não duplicar.</span></div>
+    <div class="story"><span class="story-role">Prospector</span><span>Quero buscar por bairro ou região para cidades grandes como Fortaleza.</span></div>
+  </div>
+
+  <h2>Ranking e funil</h2>
+  <div class="feature-block">
+    <div class="story"><span class="story-role">Prospector</span><span>Quero ver as imobiliárias ordenadas por prioridade para contatar as melhores primeiro.</span></div>
+    <div class="story"><span class="story-role">SDR</span><span>Quero mover o lead de estágio com um toque para manter o funil atualizado durante as ligações.</span></div>
+    <div class="story"><span class="story-role">SDR</span><span>Quero registrar o que foi conversado para quem pegar o lead depois saber o contexto.</span></div>
+    <div class="story"><span class="story-role">Diretor</span><span>Quero ver quantos leads há em cada estágio por cidade para decidir onde viajar.</span></div>
+  </div>
+
+  <h2>Contato e ficha</h2>
+  <div class="feature-block">
+    <div class="story"><span class="story-role">SDR</span><span>Quero abrir o WhatsApp da imobiliária direto da ficha para não copiar número.</span></div>
+    <div class="story"><span class="story-role">Prospector</span><span>Quero ler os comentários do Google antes da reunião para entender a reputação local.</span></div>
+  </div>
+
+  <h2>Rota e agenda</h2>
+  <div class="feature-block">
+    <div class="story"><span class="story-role">Prospector</span><span>Quero que o app ordene as visitas pelo menor trajeto para fazer mais reuniões no mesmo dia.</span></div>
+    <div class="story"><span class="story-role">Prospector</span><span>Quero que a primeira reunião caia entre 9h30 e 10h para sair de casa num horário razoável.</span></div>
+    <div class="story"><span class="story-role">Prospector</span><span>Quero que o almoço se encaixe sozinho entre 12h e 14h para não cortar reunião no meio.</span></div>
+    <div class="story"><span class="story-role">SDR</span><span>Quero os horários sugeridos pela rota para propor ao cliente um horário que funcione no trajeto.</span></div>
+    <div class="story"><span class="story-role">Prospector</span><span>Quero exportar o dia para o calendário com viagem, deslocamentos, reuniões e almoço para não digitar nada.</span></div>
+    <div class="story"><span class="story-role">Prospector</span><span>Quero recalcular a rota se uma imobiliária cancelar para reaproveitar o horário.</span></div>
+  </div>
+</section>
+
+<!-- ================= UX ================= -->
+<section id="ux" class="section">
+  <div class="page-label">PRD — UX &amp; Design</div>
+  <h1>UX &amp; Design</h1>
+  <p class="lead">Uso dividido entre mesa (busca e ranking) e rua (ficha, rota, WhatsApp). O celular é cidadão de primeira classe.</p>
+
+  <div class="callout"><p><strong>Princípio central:</strong> cada tela responde a uma única pergunta: quem buscar, quem priorizar, com quem falar agora, onde estar a que horas.</p></div>
+
+  <h2>Identidades visuais</h2>
+  <p>O documento e o app suportam duas identidades, alternadas pelo botão no topo.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Token</th><th>Uso</th><th>MAIZ</th><th>Original</th></tr></thead>
+    <tbody>
+      <tr><td><code>--orange</code></td><td>Primária: CTAs, ativo, links</td><td><span class="swatch" style="background:#EA5B0C"></span>#EA5B0C</td><td><span class="swatch" style="background:#0071E3"></span>#0071E3</td></tr>
+      <tr><td><code>--black</code></td><td>Topbar, títulos</td><td><span class="swatch" style="background:#181B1C"></span>#181B1C</td><td><span class="swatch" style="background:#1D1D1F"></span>#1D1D1F</td></tr>
+      <tr><td><code>--gray</code></td><td>Texto secundário</td><td><span class="swatch" style="background:#575756"></span>#575756</td><td><span class="swatch" style="background:#6E6E73"></span>#6E6E73</td></tr>
+      <tr><td><code>--light</code></td><td>Bordas, fundos de card</td><td><span class="swatch" style="background:#E7E6E6"></span>#E7E6E6</td><td><span class="swatch" style="background:#E8E8ED"></span>#E8E8ED</td></tr>
+      <tr><td>Fonte</td><td>Todo o texto</td><td>Inter</td><td>SF Pro (sistema Apple)</td></tr>
+      <tr><td><code>--radius</code></td><td>Cards e inputs</td><td>6px</td><td>12px</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Princípios de design</h2>
+  <div class="card-grid">
+    <div class="card"><div class="card-icon">📱</div><div class="card-title">Um polegar</div><div class="card-desc">Ações de rua (WhatsApp, ligar, mudar estágio) alcançáveis com uma mão.</div></div>
+    <div class="card"><div class="card-icon">🎯</div><div class="card-title">Prioridade visível</div><div class="card-desc">Score e estágio aparecem em todas as listas, sem abrir a ficha.</div></div>
+    <div class="card"><div class="card-icon">⏱️</div><div class="card-title">Horário é dado</div><div class="card-desc">Toda hora mostrada vem do cálculo da rota; nada de horário digitado sem contexto.</div></div>
+    <div class="card"><div class="card-icon">🧘</div><div class="card-title">Silêncio visual</div><div class="card-desc">Fundo claro, uma cor de destaque, tipografia grande. A cor só marca o que é acionável.</div></div>
+  </div>
+
+  <h2>Telas principais</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tela</th><th>Pergunta que responde</th><th>Elementos-chave</th></tr></thead>
+    <tbody>
+      <tr><td>Busca</td><td>Quem existe nesta cidade?</td><td>Campo cidade, lista com seleção, "Salvar como leads"</td></tr>
+      <tr><td>Ranking</td><td>Quem vale mais?</td><td>Tabela ordenada, barra de score, filtro por cidade</td></tr>
+      <tr><td>Funil</td><td>Com quem falo agora?</td><td>Colunas por estágio, seletor no card</td></tr>
+      <tr><td>Ficha</td><td>Quem é esta imobiliária?</td><td>Atalhos WhatsApp/ligar/mapa, comentários, histórico</td></tr>
+      <tr><td>Agenda</td><td>O que está confirmado?</td><td>Lista por dia com horário</td></tr>
+      <tr><td>Rota do dia</td><td>Onde estar a que horas?</td><td>Resumo, mapa numerado, linha do tempo, .ics</td></tr>
+      <tr><td>Configurações</td><td>Quais são minhas regras?</td><td>Casa, janelas de horário, almoço, backup</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= NFR ================= -->
+<section id="nfr" class="section">
+  <div class="page-label">PRD — Não Funcionais</div>
+  <h1>Requisitos Não Funcionais</h1>
+  <p class="lead">Sistema pequeno em usuários, mas sensível a custo de API, a termos de uso do Google e a dados pessoais de corretores.</p>
+
+  <h2>Performance</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Requisito</th><th>Meta</th></tr></thead>
+    <tbody>
+      <tr><td>Carregamento inicial em 4G</td><td>&lt; 2 s</td></tr>
+      <tr><td>Busca de cidade (até 60 resultados)</td><td>&lt; 5 s</td></tr>
+      <tr><td>Cálculo da rota com até 8 paradas</td><td>&lt; 4 s</td></tr>
+      <tr><td>Mudança de estágio</td><td>Otimista na interface, sincroniza em segundo plano</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Segurança e privacidade</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Requisito</th><th>Implementação</th></tr></thead>
+    <tbody>
+      <tr><td>Chave do Google protegida</td><td>Chamadas via Supabase Edge Functions; chave em secret, nunca no front</td></tr>
+      <tr><td>Isolamento de dados</td><td>Row Level Security por <code>owner_id</code> e <code>org_id</code></td></tr>
+      <tr><td>LGPD</td><td>Nomes e telefones de corretores são dados pessoais: base legal de legítimo interesse documentada, opção de exclusão do lead e de anonimização</td></tr>
+      <tr><td>Termos do Google Maps</td><td>Guardar <code>place_id</code> como chave permanente; demais campos do Google tratados como cache com data de coleta e atualização periódica (conferir termos vigentes da Places API)</td></tr>
+      <tr><td>Endereço de casa</td><td>Dado sensível de localização: só o dono vê, nunca exportado no .ics compartilhado</td></tr>
+      <tr><td>Controle de custo</td><td>Field masks mínimos nas chamadas, cota diária por usuário, alerta de orçamento no Google Cloud</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Disponibilidade</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Requisito</th><th>Meta</th></tr></thead>
+    <tbody>
+      <tr><td>Uptime (Netlify + Supabase)</td><td>≥ 99,5%</td></tr>
+      <tr><td>Modo sem rede na rua</td><td>Ficha e rota do dia ficam em cache local para leitura</td></tr>
+      <tr><td>Fallback de rota</td><td>Se a Routes API falhar, cálculo por distância e velocidade média com aviso</td></tr>
+      <tr><td>Backup</td><td>Backup diário do Supabase + exportação JSON manual</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Compatibilidade</h2>
+  <div class="tag-list"><span class="tag">Safari iOS 16+</span><span class="tag">Chrome Android</span><span class="tag">Chrome / Edge / Safari desktop</span><span class="tag">Modo claro e escuro</span><span class="tag">Google Calendar</span><span class="tag">Apple Calendário</span><span class="tag">Outlook (.ics)</span></div>
+</section>
+
+<!-- ================= RULES ================= -->
+<section id="rules" class="section">
+  <div class="page-label">PRD — Regras de Negócio</div>
+  <h1>Algoritmos &amp; Regras de Negócio</h1>
+  <p class="lead">As duas lógicas que diferenciam o produto: o ranking e a montagem do dia.</p>
+
+  <h2>Score de prioridade</h2>
+  <p>MVP (implementado no protótipo):</p>
+  <p><code>score = 60 × (nota ÷ 5) + 40 × min(log10(avaliações + 1) ÷ log10(500), 1)</code></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Exemplo</th><th>Nota</th><th>Avaliações</th><th>Score</th></tr></thead>
+    <tbody>
+      <tr><td>Imobiliária consolidada</td><td>4,6</td><td>400</td><td>~94</td></tr>
+      <tr><td>Imobiliária média</td><td>4,2</td><td>60</td><td>~78</td></tr>
+      <tr><td>Recém-aberta com notas altas</td><td>5,0</td><td>3</td><td>~69</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout info"><p><strong>Fase 2:</strong> trocar a nota bruta por média bayesiana, <code>(n × nota + m × C) ÷ (n + m)</code>, com C = média da cidade e m = 20. Assim notas com poucas avaliações puxam para a média local. Pesos editáveis nas configurações.</p></div>
+
+  <h2>Montagem do dia</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Regra</th><th>Padrão</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Ordem das visitas: menor tempo total saindo de casa e voltando</td><td>Routes API com otimização de paradas; fallback vizinho mais próximo</td></tr>
+      <tr><td>2</td><td>Primeira reunião na janela de início; se a saída cair antes do mínimo, usa o fim da janela</td><td>9h30 a 10h; não sair antes de 6h30</td></tr>
+      <tr><td>3</td><td>Duração fixa de reunião</td><td>1h30</td></tr>
+      <tr><td>4</td><td>Intervalo mínimo entre compromissos e arredondamento</td><td>15 min; horários múltiplos de 15</td></tr>
+      <tr><td>5</td><td>Almoço entra ao fim da reunião que termina após o início da janela, ou antes de uma reunião que terminaria após o fim da janela</td><td>Janela 12h–14h, duração 1h</td></tr>
+      <tr><td>6</td><td>Após o almoço: deslocamento + intervalo, depois a próxima reunião</td><td>Ex.: almoço 12h30–13h30, 30 min, reunião 14h</td></tr>
+      <tr><td>7</td><td>Viagem de volta após a última reunião</td><td>Tempo real de trânsito</td></tr>
+      <tr><td>8</td><td>Limite de reuniões por dia; excedentes sugeridos para outro dia</td><td>5 (fase 2)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Exemplo: São José dos Campos, saindo de São Paulo</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Horário</th><th>Bloco</th></tr></thead>
+    <tbody>
+      <tr><td>08h00 – 09h15</td><td><span class="badge badge-blue">Viagem</span> São Paulo → São José dos Campos</td></tr>
+      <tr><td>09h30 – 11h00</td><td><span class="badge badge-orange">Reunião</span> Imobiliária A</td></tr>
+      <tr><td>11h00 – 11h15</td><td><span class="badge badge-gray">Deslocamento</span></td></tr>
+      <tr><td>11h30 – 13h00</td><td><span class="badge badge-orange">Reunião</span> Imobiliária B</td></tr>
+      <tr><td>13h00 – 14h00</td><td><span class="badge badge-green">Almoço</span></td></tr>
+      <tr><td>14h00 – 14h20</td><td><span class="badge badge-gray">Deslocamento</span></td></tr>
+      <tr><td>14h45 – 16h15</td><td><span class="badge badge-orange">Reunião</span> Imobiliária C</td></tr>
+      <tr><td>16h45 – 18h15</td><td><span class="badge badge-orange">Reunião</span> Imobiliária D</td></tr>
+      <tr><td>18h15 – 19h45</td><td><span class="badge badge-blue">Volta</span> → São Paulo</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= ARCH ================= -->
+<section id="arch" class="section">
+  <div class="page-label">SPECS — Arquitetura</div>
+  <h1>Arquitetura</h1>
+  <p class="lead">Front estático no Netlify, Supabase como backend completo e funções no servidor para tudo que toca a chave do Google.</p>
+
+  <div class="callout"><p><strong>Decisão:</strong> manter HTML + JavaScript puro, sem build, como no protótipo. Publicação é arrastar o arquivo no GitHub. O Supabase entrega banco, login, segurança por linha e funções sem servidor próprio. Migrar para um framework só se o app passar de ~10 telas.</p></div>
+
+  <div class="arch-grid">
+    <div class="arch-box"><div class="arch-layer">Frontend</div><div class="arch-tech">HTML + JS puro + Leaflet</div><div class="arch-desc">Página única com navegação por abas, temas MAIZ e Original por variáveis CSS, cliente supabase-js via CDN.</div></div>
+    <div class="arch-box"><div class="arch-layer">Backend</div><div class="arch-tech">Supabase Edge Functions (Deno)</div><div class="arch-desc">Proxy para Places e Routes API, cálculo da agenda no servidor, geração do .ics.</div></div>
+    <div class="arch-box"><div class="arch-layer">Banco</div><div class="arch-tech">Supabase Postgres + PostGIS</div><div class="arch-desc">Leads, cidades, interações, reuniões e rotas. PostGIS para distância e busca por raio.</div></div>
+    <div class="arch-box"><div class="arch-layer">Auth</div><div class="arch-tech">Supabase Auth</div><div class="arch-desc">Login por e-mail (link mágico) ou Google. RLS por organização e dono.</div></div>
+    <div class="arch-box"><div class="arch-layer">Storage</div><div class="arch-tech">Supabase Storage</div><div class="arch-desc">Fase 2: apresentações, tabelas de comissão e fotos da visita por lead.</div></div>
+    <div class="arch-box"><div class="arch-layer">Notificações</div><div class="arch-tech">.ics no MVP · Calendar API + e-mail na fase 2</div><div class="arch-desc">Lembrete de retorno de contato e confirmação de reunião na véspera.</div></div>
+  </div>
+
+  <h2>Estrutura de pastas</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Caminho</th><th>Conteúdo</th></tr></thead>
+    <tbody>
+      <tr><td><code>/index.html</code></td><td>App (todas as telas)</td></tr>
+      <tr><td><code>/README.md</code></td><td>Escopo, regras e roadmap</td></tr>
+      <tr><td><code>/PASSO-A-PASSO.md</code></td><td>GitHub, Netlify, Google Cloud, Supabase</td></tr>
+      <tr><td><code>/docs/prospeccao-imobiliaria-prd-specs.html</code></td><td>Este documento</td></tr>
+      <tr><td><code>/supabase/migrations/</code></td><td>SQL das tabelas, índices e políticas RLS</td></tr>
+      <tr><td><code>/supabase/functions/places-search/</code></td><td>Busca de imobiliárias por cidade</td></tr>
+      <tr><td><code>/supabase/functions/route-plan/</code></td><td>Otimização da rota e montagem da agenda</td></tr>
+      <tr><td><code>/supabase/functions/route-ics/</code></td><td>Geração do calendário</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= MODELS ================= -->
+<section id="models" class="section">
+  <div class="page-label">SPECS — Dados</div>
+  <h1>Modelos de Dados</h1>
+  <p class="lead">A imobiliária é única no sistema (por <code>place_id</code>); o lead é a relação dela com a organização, com estágio e histórico próprios.</p>
+
+  <div class="model-block"><div class="model-name">organizacoes</div><div class="model-fields">
+    <div class="field-row field-header"><span>Campo</span><span>Tipo</span><span>Descrição</span></div>
+    <div class="field-row"><span class="field-name">id</span><span class="field-type">uuid PK</span><span class="field-desc">Identificador</span></div>
+    <div class="field-row"><span class="field-name">nome</span><span class="field-type">text</span><span class="field-desc">Ex.: Smart Realty</span></div>
+    <div class="field-row"><span class="field-name">tema</span><span class="field-type">enum</span><span class="field-desc">maiz | original</span></div>
+    <div class="field-row"><span class="field-name">criado_em</span><span class="field-type">timestamptz</span><span class="field-desc">default now()</span></div>
+  </div></div>
+
+  <div class="model-block"><div class="model-name">perfis</div><div class="model-fields">
+    <div class="field-row field-header"><span>Campo</span><span>Tipo</span><span>Descrição</span></div>
+    <div class="field-row"><span class="field-name">id</span><span class="field-type">uuid PK FK</span><span class="field-desc">auth.users.id</span></div>
+    <div class="field-row"><span class="field-name">org_id</span><span class="field-type">uuid FK</span><span class="field-desc">organizacoes.id</span></div>
+    <div class="field-row"><span class="field-name">nome</span><span class="field-type">text</span><span class="field-desc">Nome exibido</span></div>
+    <div class="field-row"><span class="field-name">papel</span><span class="field-type">enum</span><span class="field-desc">admin | prospector | sdr | leitor</span></div>
+    <div class="field-row"><span class="field-name">casa_endereco</span><span class="field-type">text</span><span class="field-desc">Ponto de partida (privado)</span></div>
+    <div class="field-row"><span class="field-name">casa_geo</span><span class="field-type">geography(Point)</span><span class="field-desc">Coordenadas de casa</span></div>
+    <div class="field-row"><span class="field-name">regras_agenda</span><span class="field-type">jsonb</span><span class="field-desc">{janela_ini, janela_fim, saida_min, dur_reuniao, almoco_ini, almoco_fim, almoco_dur, folga}</span></div>
+  </div></div>
+
+  <div class="model-block"><div class="model-name">imobiliarias</div><div class="model-fields">
+    <div class="field-row field-header"><span>Campo</span><span>Tipo</span><span>Descrição</span></div>
+    <div class="field-row"><span class="field-name">id</span><span class="field-type">uuid PK</span><span class="field-desc">Identificador interno</span></div>
+    <div class="field-row"><span class="field-name">place_id</span><span class="field-type">text UNIQUE</span><span class="field-desc">ID do Google, chave permanente</span></div>
+    <div class="field-row"><span class="field-name">tipo</span><span class="field-type">enum</span><span class="field-desc">imobiliaria | corretor_autonomo</span></div>
+    <div class="field-row"><span class="field-name">nome</span><span class="field-type">text</span><span class="field-desc">Nome no Google</span></div>
+    <div class="field-row"><span class="field-name">cidade / uf</span><span class="field-type">text / char(2)</span><span class="field-desc">Normalizados</span></div>
+    <div class="field-row"><span class="field-name">endereco</span><span class="field-type">text</span><span class="field-desc">Endereço formatado</span></div>
+    <div class="field-row"><span class="field-name">geo</span><span class="field-type">geography(Point)</span><span class="field-desc">Localização</span></div>
+    <div class="field-row"><span class="field-name">telefone / site</span><span class="field-type">text</span><span class="field-desc">Contato público</span></div>
+    <div class="field-row"><span class="field-name">nota</span><span class="field-type">numeric(2,1)</span><span class="field-desc">Nota no Google</span></div>
+    <div class="field-row"><span class="field-name">avaliacoes</span><span class="field-type">int</span><span class="field-desc">Número de avaliações</span></div>
+    <div class="field-row"><span class="field-name">comentarios</span><span class="field-type">jsonb</span><span class="field-desc">Até 5 comentários com autor, nota, data</span></div>
+    <div class="field-row"><span class="field-name">coletado_em</span><span class="field-type">timestamptz</span><span class="field-desc">Data do cache do Google</span></div>
+  </div></div>
+
+  <div class="model-block"><div class="model-name">leads</div><div class="model-fields">
+    <div class="field-row field-header"><span>Campo</span><span>Tipo</span><span>Descrição</span></div>
+    <div class="field-row"><span class="field-name">id</span><span class="field-type">uuid PK</span><span class="field-desc">Identificador</span></div>
+    <div class="field-row"><span class="field-name">org_id</span><span class="field-type">uuid FK</span><span class="field-desc">organizacoes.id</span></div>
+    <div class="field-row"><span class="field-name">imobiliaria_id</span><span class="field-type">uuid FK</span><span class="field-desc">imobiliarias.id · UNIQUE (org_id, imobiliaria_id)</span></div>
+    <div class="field-row"><span class="field-name">responsavel_id</span><span class="field-type">uuid FK</span><span class="field-desc">perfis.id</span></div>
+    <div class="field-row"><span class="field-name">estagio</span><span class="field-type">enum</span><span class="field-desc">novo | contatado | respondeu | reuniao_marcada | reuniao_feita | parceria | perdido</span></div>
+    <div class="field-row"><span class="field-name">score</span><span class="field-type">int</span><span class="field-desc">0–100, recalculado por trigger</span></div>
+    <div class="field-row"><span class="field-name">contato_nome</span><span class="field-type">text</span><span class="field-desc">Pessoa de contato (dado pessoal)</span></div>
+    <div class="field-row"><span class="field-name">notas</span><span class="field-type">text</span><span class="field-desc">Anotações livres</span></div>
+    <div class="field-row"><span class="field-name">motivo_perda</span><span class="field-type">text</span><span class="field-desc">Preenchido em "perdido"</span></div>
+    <div class="field-row"><span class="field-name">atualizado_em</span><span class="field-type">timestamptz</span><span class="field-desc">Última mudança</span></div>
+  </div></div>
+
+  <div class="model-block"><div class="model-name">interacoes</div><div class="model-fields">
+    <div class="field-row field-header"><span>Campo</span><span>Tipo</span><span>Descrição</span></div>
+    <div class="field-row"><span class="field-name">id</span><span class="field-type">uuid PK</span><span class="field-desc">Identificador</span></div>
+    <div class="field-row"><span class="field-name">lead_id</span><span class="field-type">uuid FK</span><span class="field-desc">leads.id</span></div>
+    <div class="field-row"><span class="field-name">autor_id</span><span class="field-type">uuid FK</span><span class="field-desc">perfis.id</span></div>
+    <div class="field-row"><span class="field-name">canal</span><span class="field-type">enum</span><span class="field-desc">whatsapp | ligacao | email | visita | sistema</span></div>
+    <div class="field-row"><span class="field-name">texto</span><span class="field-type">text</span><span class="field-desc">Resumo do contato</span></div>
+    <div class="field-row"><span class="field-name">retorno_em</span><span class="field-type">date</span><span class="field-desc">Próximo contato combinado</span></div>
+    <div class="field-row"><span class="field-name">criado_em</span><span class="field-type">timestamptz</span><span class="field-desc">default now()</span></div>
+  </div></div>
+
+  <div class="model-block"><div class="model-name">rotas</div><div class="model-fields">
+    <div class="field-row field-header"><span>Campo</span><span>Tipo</span><span>Descrição</span></div>
+    <div class="field-row"><span class="field-name">id</span><span class="field-type">uuid PK</span><span class="field-desc">Identificador</span></div>
+    <div class="field-row"><span class="field-name">dono_id</span><span class="field-type">uuid FK</span><span class="field-desc">perfis.id</span></div>
+    <div class="field-row"><span class="field-name">cidade</span><span class="field-type">text</span><span class="field-desc">Praça visitada</span></div>
+    <div class="field-row"><span class="field-name">data</span><span class="field-type">date</span><span class="field-desc">Dia da visita</span></div>
+    <div class="field-row"><span class="field-name">status</span><span class="field-type">enum</span><span class="field-desc">rascunho | confirmada | realizada</span></div>
+    <div class="field-row"><span class="field-name">km_total / min_total</span><span class="field-type">numeric / int</span><span class="field-desc">Totais calculados</span></div>
+    <div class="field-row"><span class="field-name">polyline</span><span class="field-type">text</span><span class="field-desc">Trajeto codificado para o mapa</span></div>
+  </div></div>
+
+  <div class="model-block"><div class="model-name">rota_eventos</div><div class="model-fields">
+    <div class="field-row field-header"><span>Campo</span><span>Tipo</span><span>Descrição</span></div>
+    <div class="field-row"><span class="field-name">id</span><span class="field-type">uuid PK</span><span class="field-desc">Identificador</span></div>
+    <div class="field-row"><span class="field-name">rota_id</span><span class="field-type">uuid FK</span><span class="field-desc">rotas.id (on delete cascade)</span></div>
+    <div class="field-row"><span class="field-name">ordem</span><span class="field-type">int</span><span class="field-desc">Sequência no dia</span></div>
+    <div class="field-row"><span class="field-name">tipo</span><span class="field-type">enum</span><span class="field-desc">viagem | deslocamento | reuniao | almoco | volta</span></div>
+    <div class="field-row"><span class="field-name">lead_id</span><span class="field-type">uuid FK null</span><span class="field-desc">Só para reuniao</span></div>
+    <div class="field-row"><span class="field-name">inicio / fim</span><span class="field-type">timestamptz</span><span class="field-desc">Horários do bloco</span></div>
+    <div class="field-row"><span class="field-name">status_reuniao</span><span class="field-type">enum null</span><span class="field-desc">sugerida | confirmada | realizada | cancelada</span></div>
+  </div></div>
+</section>
+
+<!-- ================= API ================= -->
+<section id="api" class="section">
+  <div class="page-label">SPECS — API</div>
+  <h1>APIs</h1>
+  <p class="lead">CRUD pelo PostgREST do Supabase (<code>/rest/v1</code>), com RLS aplicando os papéis; lógica e chaves externas nas Edge Functions (<code>/functions/v1</code>).</p>
+
+  <h2>Leads e imobiliárias</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Método</th><th>Endpoint</th><th>Descrição</th><th>Papéis</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge badge-blue">GET</span></td><td><code>/rest/v1/leads?select=*,imobiliarias(*)&amp;order=score.desc</code></td><td>Ranking com dados da imobiliária</td><td>Todos</td></tr>
+      <tr><td><span class="badge badge-green">POST</span></td><td><code>/rest/v1/leads</code></td><td>Salvar imobiliárias selecionadas</td><td>admin, prospector, sdr</td></tr>
+      <tr><td><span class="badge badge-yellow">PATCH</span></td><td><code>/rest/v1/leads?id=eq.{id}</code></td><td>Estágio, notas, responsável</td><td>admin, prospector, sdr</td></tr>
+      <tr><td><span class="badge badge-red">DELETE</span></td><td><code>/rest/v1/leads?id=eq.{id}</code></td><td>Remover lead (LGPD)</td><td>admin</td></tr>
+      <tr><td><span class="badge badge-blue">GET</span></td><td><code>/rest/v1/interacoes?lead_id=eq.{id}</code></td><td>Histórico do lead</td><td>Todos</td></tr>
+      <tr><td><span class="badge badge-green">POST</span></td><td><code>/rest/v1/interacoes</code></td><td>Registrar contato</td><td>admin, prospector, sdr</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Funções</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Método</th><th>Endpoint</th><th>Descrição</th><th>Papéis</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge badge-green">POST</span></td><td><code>/functions/v1/places-search</code></td><td><code>{cidade, uf, termo?, pagina?}</code> → imobiliárias normalizadas, marca as já salvas</td><td>admin, prospector, sdr</td></tr>
+      <tr><td><span class="badge badge-green">POST</span></td><td><code>/functions/v1/route-plan</code></td><td><code>{data, lead_ids[]}</code> → ordem, eventos, km e minutos; salva como rascunho</td><td>admin, prospector</td></tr>
+      <tr><td><span class="badge badge-yellow">PATCH</span></td><td><code>/functions/v1/route-plan/{id}/confirm</code></td><td>Aplica horários aos leads e marca "reunião marcada"</td><td>admin, prospector</td></tr>
+      <tr><td><span class="badge badge-blue">GET</span></td><td><code>/functions/v1/route-ics/{id}</code></td><td>Arquivo .ics do dia</td><td>Dono da rota</td></tr>
+      <tr><td><span class="badge badge-blue">GET</span></td><td><code>/functions/v1/stats?cidade=</code></td><td>Funil e conversões por cidade</td><td>Todos</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= INTEGRATIONS ================= -->
+<section id="integrations" class="section">
+  <div class="page-label">SPECS — Integrações</div>
+  <h1>Integrações Externas</h1>
+  <p class="lead">O produto depende de três serviços do Google; custo e termos de uso são parte do desenho, não detalhe.</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Serviço</th><th>Uso</th><th>Detalhes técnicos</th><th>Fase</th></tr></thead>
+    <tbody>
+      <tr><td>Places API (New) — Text Search</td><td>Buscar imobiliárias por cidade</td><td>Consulta "imobiliária em {cidade}, {UF}"; field mask com id, displayName, formattedAddress, location, rating, userRatingCount, nationalPhoneNumber, websiteUri; até 20 por página</td><td><span class="badge badge-orange">MVP</span></td></tr>
+      <tr><td>Places API (New) — Place Details</td><td>Comentários e atualização do cache</td><td>Sob demanda ao abrir a ficha pela primeira vez ou quando <code>coletado_em</code> estiver vencido</td><td><span class="badge badge-orange">MVP</span></td></tr>
+      <tr><td>Routes API — computeRoutes</td><td>Ordem e tempos da rota do dia</td><td>Origem e destino = casa; paradas intermediárias com <code>optimizeWaypointOrder</code>; horário de partida para trânsito previsto</td><td><span class="badge badge-orange">MVP</span></td></tr>
+      <tr><td>Geocoding API</td><td>Converter endereço de casa em coordenadas</td><td>Uma chamada por alteração do endereço</td><td><span class="badge badge-orange">MVP</span></td></tr>
+      <tr><td>WhatsApp (wa.me)</td><td>Abrir conversa com a imobiliária</td><td>Link direto, sem API; mensagem inicial pré-preenchida</td><td><span class="badge badge-orange">MVP</span></td></tr>
+      <tr><td>Google Calendar API</td><td>Criar eventos direto na agenda</td><td>OAuth do usuário; substitui o .ics</td><td><span class="badge badge-gray">Fase 2</span></td></tr>
+      <tr><td>OpenStreetMap / Leaflet</td><td>Mapa da rota</td><td>Tiles gratuitos com atribuição; trocar por Google Maps JS se necessário</td><td><span class="badge badge-orange">MVP</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout warn"><p><strong>Custo:</strong> o Google cobra por chamada conforme os campos pedidos. Usar field masks mínimos, buscar comentários só sob demanda e configurar alerta de orçamento no Google Cloud desde o primeiro dia.</p></div>
+</section>
+
+<!-- ================= FLOWS ================= -->
+<section id="flows" class="section">
+  <div class="page-label">SPECS — Fluxos</div>
+  <h1>Fluxos de Sistema</h1>
+  <p class="lead">Os três caminhos que precisam funcionar sem falha.</p>
+
+  <h2>Busca de cidade</h2>
+  <div class="flow"><span class="flow-step">Front envia cidade</span><span class="flow-arrow">→</span><span class="flow-step">places-search valida sessão</span><span class="flow-arrow">→</span><span class="flow-step highlight">Text Search no Google</span><span class="flow-arrow">→</span><span class="flow-step">Upsert por place_id</span><span class="flow-arrow">→</span><span class="flow-step">Marca já salvos</span><span class="flow-arrow">→</span><span class="flow-step">Lista no front</span></div>
+
+  <h2>Planejamento da rota</h2>
+  <div class="flow"><span class="flow-step">Data + leads</span><span class="flow-arrow">→</span><span class="flow-step">Lê regras do perfil</span><span class="flow-arrow">→</span><span class="flow-step highlight">computeRoutes otimizado</span><span class="flow-arrow">→</span><span class="flow-step">Aplica regras de horário e almoço</span><span class="flow-arrow">→</span><span class="flow-step">Salva rota + eventos</span><span class="flow-arrow">→</span><span class="flow-step">Mapa e linha do tempo</span></div>
+  <div class="callout info"><p>Se a Routes API falhar ou passar do tempo limite, a função usa distância geodésica × 1,3 e velocidade média (30 km/h na cidade, 80 km/h na estrada) e devolve o aviso "tempos estimados".</p></div>
+
+  <h2>Confirmação e calendário</h2>
+  <div class="flow"><span class="flow-step">Confirmar rota</span><span class="flow-arrow">→</span><span class="flow-step">Leads → reunião marcada</span><span class="flow-arrow">→</span><span class="flow-step">Interação "sistema"</span><span class="flow-arrow">→</span><span class="flow-step highlight">Gera .ics</span><span class="flow-arrow">→</span><span class="flow-step">Importa no calendário</span></div>
+</section>
+
+<!-- ================= ROLES ================= -->
+<section id="roles" class="section">
+  <div class="page-label">SPECS — Controle de Acesso</div>
+  <h1>Controle de Acesso</h1>
+  <p class="lead">Quatro papéis, aplicados por RLS no banco, não só na interface.</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Funcionalidade</th><th>Admin</th><th>Prospector</th><th>SDR</th><th>Leitor</th></tr></thead>
+    <tbody>
+      <tr><td>Buscar cidade e salvar leads</td><td>✅</td><td>✅</td><td>✅</td><td>—</td></tr>
+      <tr><td>Ver ranking e funil</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+      <tr><td>Mudar estágio e registrar contato</td><td>✅</td><td>✅</td><td>✅</td><td>—</td></tr>
+      <tr><td>Atribuir responsável</td><td>✅</td><td>✅</td><td>—</td><td>—</td></tr>
+      <tr><td>Planejar e confirmar rota</td><td>✅</td><td>✅</td><td>—</td><td>—</td></tr>
+      <tr><td>Ver rota de outro usuário</td><td>✅</td><td>—</td><td>✅ (horários)</td><td>—</td></tr>
+      <tr><td>Ver endereço de casa de outro usuário</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Excluir lead</td><td>✅</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Gerenciar usuários e tema</td><td>✅</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Ver métricas por cidade</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Eventos de notificação</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Evento</th><th>Destinatário</th><th>Canal</th><th>Fase</th></tr></thead>
+    <tbody>
+      <tr><td>Retorno de contato vence hoje</td><td>Responsável pelo lead</td><td>Destaque no funil</td><td><span class="badge badge-orange">MVP</span></td></tr>
+      <tr><td>Rota confirmada</td><td>Prospector</td><td>.ics</td><td><span class="badge badge-orange">MVP</span></td></tr>
+      <tr><td>Véspera da visita</td><td>Prospector</td><td>E-mail com a rota</td><td><span class="badge badge-gray">Fase 2</span></td></tr>
+      <tr><td>Reunião cancelada</td><td>Prospector e SDR</td><td>E-mail + sugestão de recálculo</td><td><span class="badge badge-gray">Fase 2</span></td></tr>
+      <tr><td>Lead parado há 7 dias</td><td>SDR</td><td>Resumo semanal</td><td><span class="badge badge-gray">Fase 2</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= ROADMAP ================= -->
+<section id="roadmap" class="section">
+  <div class="page-label">Roadmap</div>
+  <h1>Fases &amp; Backlog</h1>
+  <p class="lead">O protótipo já cobre as telas com dados de exemplo. A fase 1 troca o exemplo pelo real.</p>
+
+  <h2>Fase 1 — MVP real</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Item</th><th>Prioridade</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Protótipo com as 7 telas e regras da agenda</td><td><span class="badge badge-red">P0</span></td><td><span class="badge badge-green">Feito</span></td></tr>
+      <tr><td>Repositório GitHub + deploy Netlify</td><td><span class="badge badge-red">P0</span></td><td><span class="badge badge-yellow">Em andamento</span></td></tr>
+      <tr><td>Projeto Google Cloud, chave e alerta de orçamento</td><td><span class="badge badge-red">P0</span></td><td><span class="badge badge-yellow">Em andamento</span></td></tr>
+      <tr><td>Supabase: tabelas, RLS e login</td><td><span class="badge badge-red">P0</span></td><td><span class="badge badge-gray">A fazer</span></td></tr>
+      <tr><td>Função places-search</td><td><span class="badge badge-red">P0</span></td><td><span class="badge badge-gray">A fazer</span></td></tr>
+      <tr><td>Função route-plan com Routes API</td><td><span class="badge badge-red">P0</span></td><td><span class="badge badge-gray">A fazer</span></td></tr>
+      <tr><td>Geocodificação do endereço de casa</td><td><span class="badge badge-orange">P1</span></td><td><span class="badge badge-gray">A fazer</span></td></tr>
+      <tr><td>Botão de tema MAIZ / Original no app</td><td><span class="badge badge-orange">P1</span></td><td><span class="badge badge-gray">A fazer</span></td></tr>
+      <tr><td>Cache offline da rota do dia</td><td><span class="badge badge-blue">P2</span></td><td><span class="badge badge-gray">A fazer</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Fase 2 — Operação em equipe</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Item</th><th>Prioridade</th></tr></thead>
+    <tbody>
+      <tr><td>Google Calendar API no lugar do .ics</td><td><span class="badge badge-orange">P1</span></td></tr>
+      <tr><td>Score bayesiano e pesos configuráveis</td><td><span class="badge badge-orange">P1</span></td></tr>
+      <tr><td>Estágios "parceria" e "perdido" com motivo</td><td><span class="badge badge-orange">P1</span></td></tr>
+      <tr><td>Recalcular rota ao cancelar reunião</td><td><span class="badge badge-orange">P1</span></td></tr>
+      <tr><td>Painel do diretor por cidade</td><td><span class="badge badge-blue">P2</span></td></tr>
+      <tr><td>E-mail de véspera e resumo semanal</td><td><span class="badge badge-blue">P2</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Fase 3 — Expansão</h2>
+  <div class="tag-list"><span class="tag">Corretores autônomos</span><span class="tag">Roteiro de vários dias e várias cidades</span><span class="tag">Mensagens via WhatsApp Business</span><span class="tag">Cruzar com dados de mercado do MOSAICO</span><span class="tag">App instalável (PWA)</span><span class="tag">Gestão da parceria pós-reunião</span></div>
+
+  <h2>Riscos</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Risco</th><th>Impacto</th><th>Mitigação</th></tr></thead>
+    <tbody>
+      <tr><td>Custo da API do Google acima do esperado</td><td><span class="badge badge-yellow">Médio</span></td><td>Field masks, cache por place_id, alerta de orçamento</td></tr>
+      <tr><td>Termos do Google sobre armazenamento de dados</td><td><span class="badge badge-red">Alto</span></td><td>Tratar dados como cache com data; revisar termos antes do go-live</td></tr>
+      <tr><td>Busca traz resultados que não são imobiliárias</td><td><span class="badge badge-yellow">Médio</span></td><td>Filtro por tipo do Google + revisão manual antes de salvar</td></tr>
+      <tr><td>Chave exposta no front</td><td><span class="badge badge-red">Alto</span></td><td>Todas as chamadas via Edge Functions</td></tr>
+      <tr><td>Trânsito real diferente do previsto</td><td><span class="badge badge-gray">Baixo</span></td><td>Intervalo de 15 min e horário de partida na Routes API</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout"><p><strong>Próximo passo:</strong> publicar o protótipo no GitHub + Netlify e criar a chave do Google. Com a chave em mãos, montar o Supabase e a função places-search.</p></div>
+</section>
+
+</main>
+</div>
+
+<button class="print-btn" onclick="window.print()">⬇ Exportar PDF</button>
+
+<script>
+function show(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.sidenav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  (btn || (window.event && window.event.currentTarget)).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll('.theme-switch button').forEach(b => {
+    const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  });
+  try { localStorage.setItem('prd_theme', t); } catch (e) {}
+}
+document.querySelector('.theme-switch').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b) setTheme(b.dataset.t);
+});
+try { const saved = localStorage.getItem('prd_theme'); if (saved) setTheme(saved); } catch (e) {}
+</script>
+</body>
+</html>
