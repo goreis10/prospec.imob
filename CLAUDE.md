@@ -50,10 +50,10 @@ Documentos no repositório: `README.md` (escopo e regras), `PASSO-A-PASSO.md` (s
 - Fonte única: array `NOVIDADES` no `index.html` (a primeira entrada é a versão atual, `VERSAO`). Cada publicação na `main` acrescenta uma entrada no topo, com data e itens em português, voz ativa, frases curtas.
 - O app mostra a versão em Configurações → Sobre e abre "Novidades" uma vez após cada atualização (`localStorage.versao_vista`).
 - Título do PR e do commit na `main`: `Prospecção X.Y.Z: resumo`. Mudanças só de documentação não mudam a versão. (Tags `vX.Y.Z` não são criadas: o ambiente do Claude só envia a branch de trabalho.)
-- Histórico: 1.0 (primeira versão), 1.1 (geocodificação), 1.2 (layout fluido, prioridade parametrizável, nuvem, arrastar, reordenar), 1.2.1 (favicon), 1.3 (versões e novidades).
+- Histórico: 1.0 (primeira versão), 1.1 (geocodificação), 1.2 (layout fluido, prioridade parametrizável, nuvem, arrastar, reordenar), 1.2.1 (favicon), 1.3 (versões e novidades), 1.4 (X para fechar diálogos, ajustar/excluir reunião na Agenda, puxar agenda do dia na Rota).
 
 ## Status
-- Interface: layout fluido (ocupa a largura da janela), nuvem de palavras das avaliações no Ranking (clique filtra a tabela), arrastar cards no Funil (no toque, segurar 300 ms), reordenar visitas na Rota do dia (alça ou setas; recalcula pelo Google sem otimizar).
+- Interface: layout fluido (ocupa a largura da janela), nuvem de palavras das avaliações no Ranking (clique filtra a tabela), arrastar cards no Funil (no toque, segurar 300 ms), reordenar visitas na Rota do dia (alça ou setas; recalcula pelo Google sem otimizar). Diálogos têm X no topo. Agenda: ajustar horário e excluir reunião (excluir limpa `reuniao_em` e volta `reuniao_marcada` → `respondeu`). Rota: "Puxar agenda do dia" monta a rota com as reuniões da data na ordem e nos horários marcados (`buildAgenda`), encaixa almoço se couber e avisa atraso.
 - Feito: protótipo, PRD, Google Cloud, Supabase (schema, RLS, funções), login por link mágico, busca real, rota real, deploy Netlify, geocodificação do endereço de casa.
 - Pendente do lado do Gabriel: confirmar Site URL e Redirect URLs em Supabase → Authentication → URL Configuration (`https://prospec-imob.netlify.app`); preencher o endereço de casa em Configurações e tocar em Localizar.
 
