@@ -42,6 +42,16 @@ Documentos no repositório: `README.md` (escopo e regras), `PASSO-A-PASSO.md` (s
 - **Score:** `peso_nota × (nota/5) + peso_volume × min(log10(avaliações+1)/log10(ref), 1)`, pesos normalizados para 100. Padrão 60/40, ref 500. Opcional: média bayesiana `(v·R + m·C)/(v+m)`, C = média da cidade. `scoreParts` no front espelha `public.calc_score`; editável no Ranking (prévia ao vivo).
 - **Agenda do dia:** primeira reunião entre 9h30 e 10h (não sair de casa antes de 6h30); reunião de 1h30; intervalo mínimo de 15 min com horários arredondados a 15 min; almoço de 1h, flexível na janela 12h–14h (entra ao fim da reunião que passa das 12h ou antes de uma que terminaria após as 14h); volta para casa após a última. Exporta .ics com blocos de viagem, deslocamento, reunião, almoço e volta.
 
+## Versões (estilo iOS)
+- Formato `PRINCIPAL.SECUNDÁRIA.CORREÇÃO`, sem zero final: `1.2`, `1.2.1`, `2.0`.
+  - **Principal** (2.0): nova fase do produto ou mudança grande de fluxo (ex.: Fase 3).
+  - **Secundária** (1.3): recursos novos visíveis ao usuário.
+  - **Correção** (1.2.1): consertos, ajustes visuais e textos.
+- Fonte única: array `NOVIDADES` no `index.html` (a primeira entrada é a versão atual, `VERSAO`). Cada publicação na `main` acrescenta uma entrada no topo, com data e itens em português, voz ativa, frases curtas.
+- O app mostra a versão em Configurações → Sobre e abre "Novidades" uma vez após cada atualização (`localStorage.versao_vista`).
+- Título do PR e do commit na `main`: `Prospecção X.Y.Z: resumo`. Depois do merge, criar a tag `vX.Y.Z` no commit da `main`.
+- Histórico: 1.0 (primeira versão), 1.1 (geocodificação), 1.2 (layout fluido, prioridade parametrizável, nuvem, arrastar, reordenar), 1.2.1 (favicon), 1.3 (versões e novidades).
+
 ## Status
 - Interface: layout fluido (ocupa a largura da janela), nuvem de palavras das avaliações no Ranking (clique filtra a tabela), arrastar cards no Funil (no toque, segurar 300 ms), reordenar visitas na Rota do dia (alça ou setas; recalcula pelo Google sem otimizar).
 - Feito: protótipo, PRD, Google Cloud, Supabase (schema, RLS, funções), login por link mágico, busca real, rota real, deploy Netlify, geocodificação do endereço de casa.
