@@ -49,7 +49,7 @@ Documentos no repositório: `README.md` (escopo e regras), `PASSO-A-PASSO.md` (s
   - **Correção** (1.2.1): consertos, ajustes visuais e textos.
 - Fonte única: array `NOVIDADES` no `index.html` (a primeira entrada é a versão atual, `VERSAO`). Cada publicação na `main` acrescenta uma entrada no topo, com data e itens em português, voz ativa, frases curtas.
 - O app mostra a versão em Configurações → Sobre e abre "Novidades" uma vez após cada atualização (`localStorage.versao_vista`).
-- Título do PR e do commit na `main`: `Prospecção X.Y.Z: resumo`. Depois do merge, criar a tag `vX.Y.Z` no commit da `main`.
+- Título do PR e do commit na `main`: `Prospecção X.Y.Z: resumo`. Mudanças só de documentação não mudam a versão. (Tags `vX.Y.Z` não são criadas: o ambiente do Claude só envia a branch de trabalho.)
 - Histórico: 1.0 (primeira versão), 1.1 (geocodificação), 1.2 (layout fluido, prioridade parametrizável, nuvem, arrastar, reordenar), 1.2.1 (favicon), 1.3 (versões e novidades).
 
 ## Status
