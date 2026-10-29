@@ -68,7 +68,16 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 dialog{border:0;border-radius:22px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--text)}
 dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
 .dlg{padding:28px;max-height:86vh;overflow:auto}
-.dlg h2{margin-top:0;font-size:26px}
+.dlg h2{margin-top:0;font-size:26px;padding-right:36px}
+dialog{position:relative}
+.dlg-x{position:absolute;top:14px;right:14px;z-index:2;width:34px;height:34px;border-radius:50%;border:0;background:var(--bg);color:var(--muted);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.dlg-x:hover{color:var(--text)}
+.ag{flex-wrap:wrap;cursor:pointer}
+.ag .hr{font-variant-numeric:tabular-nums;font-weight:600;width:56px;flex:none}
+.ag-acts{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.ag-acts .btn,.ag-edit .btn{font-size:14px;padding:7px 10px}
+.ag-edit{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.ag-edit[hidden],.ag-acts[hidden]{display:none}
 .field{margin:16px 0}
 .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
 .field input,.field select{width:100%}
@@ -194,7 +203,7 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 <h1>Rota do dia.</h1>
 <p class="lead">Escolha a cidade e o dia. O app ordena as visitas pelo menor trajeto saindo de casa e monta os horários a sugerir para cada imobiliária.</p>
 <div class="panel">
-<div class="row"><select id="rtCidade" class="grow"></select><input type="date" id="rtData"><button class="btn" id="gerarRota">Montar rota</button></div>
+<div class="row"><select id="rtCidade" class="grow"></select><input type="date" id="rtData"><button class="btn" id="gerarRota">Montar rota</button><button class="btn ghost" id="puxarAgenda">Puxar agenda do dia</button></div>
 <ul class="list" id="rtLeads"></ul>
 </div>
 <div id="rtOut" style="display:none">
@@ -250,7 +259,7 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 </section>
 </main>
 
-<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<dialog id="dlg"><button class="dlg-x" id="dlgX" aria-label="Fechar">×</button><div class="dlg" id="dlgBody"></div></dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -268,6 +277,7 @@ const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuni
    Principal = nova fase do produto; secundária = recursos novos; correção = ajustes e consertos.
    A primeira da lista é a versão atual. Ao publicar, acrescente uma entrada no topo. */
 const NOVIDADES=[
+  {v:'1.4',data:'2026-10-29',itens:['Fichas e novidades: feche pelo X no topo, sem rolar até o fim.','Agenda: ajuste o horário ou exclua a reunião direto na lista.','Rota do dia: puxe a agenda do dia. A rota respeita os horários marcados e avisa quando não dá tempo de chegar.']},
   {v:'1.3',data:'2026-10-29',itens:['Número de versão e novidades em Configurações → Sobre.','Depois de cada atualização, o app mostra o que mudou.']},
   {v:'1.2.1',data:'2026-10-29',itens:['Ícone de lupa na aba do navegador.']},
   {v:'1.2',data:'2026-10-28',itens:['O app ocupa toda a largura da janela, do celular ao monitor.','Ranking: fórmula da prioridade visível e pesos ajustáveis, com prévia ao vivo e média bayesiana opcional.','Ranking: nuvem de palavras das avaliações do Google. Toque numa palavra para filtrar.','Funil: arraste os cards entre as colunas.','Rota do dia: reordene as visitas. Os horários se recalculam sozinhos.']},
@@ -341,6 +351,8 @@ function dragify(root,sel,{move,drop,handle}){
   root.addEventListener('contextmenu',e=>{if(st)e.preventDefault()});
   root.addEventListener('click',e=>{if(sup){e.stopPropagation();e.preventDefault();sup=false}},true);
 }
+
+$('#dlgX').onclick=()=>$('#dlg').close();
 
 /* ---------- Tema ---------- */
 function setTema(t){document.documentElement.dataset.theme=t;local.set('tema',t);document.querySelectorAll('#temaSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
@@ -551,9 +563,35 @@ function renderAgenda(){
   const it=leads.filter(l=>l.reuniao).sort((a,b)=>a.reuniao.localeCompare(b.reuniao));
   if(!it.length){$('#agendaList').innerHTML='<div class="panel empty">Nenhuma reunião marcada. Marque pela ficha da imobiliária ou pela Rota do dia.</div>';return}
   const days={};it.forEach(l=>{(days[l.reuniao.slice(0,10)]??=[]).push(l)});
-  $('#agendaList').innerHTML=Object.entries(days).map(([d,ls])=>`<div class="day"><h3>${new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</h3><div class="panel"><ul class="list">${ls.map(l=>`<li class="item" style="cursor:pointer" data-id="${l.id}"><div style="font-variant-numeric:tabular-nums;font-weight:600;width:56px">${l.reuniao.slice(11,16)}</div><div><div class="name">${esc(l.nome)}</div><div class="meta">${esc(l.endereco)}</div></div></li>`).join('')}</ul></div></div>`).join('');
+  $('#agendaList').innerHTML=Object.entries(days).map(([d,ls])=>`<div class="day"><h3>${new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</h3><div class="panel"><ul class="list">${ls.map(l=>`<li class="item ag" data-id="${l.id}"><div class="hr">${l.reuniao.slice(11,16)}</div><div class="grow" style="min-width:0"><div class="name">${esc(l.nome)}</div><div class="meta">${esc(l.endereco)}</div>
+    <div class="ag-edit" hidden><input type="datetime-local" value="${l.reuniao}" aria-label="Novo horário"><button class="btn" data-a="salvar">Salvar</button><button class="btn ghost" data-a="cancelar">Cancelar</button></div></div>
+    <div class="ag-acts"><button class="btn ghost" data-a="ajustar">Ajustar horário</button><button class="btn ghost" data-a="excluir" style="color:var(--orange)">Excluir</button></div></li>`).join('')}</ul></div></div>`).join('');
 }
-$('#agendaList').onclick=e=>{const li=e.target.closest('[data-id]');if(li)openFicha(li.dataset.id)};
+const quando=v=>new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+$('#agendaList').onclick=async e=>{
+  const li=e.target.closest('[data-id]');if(!li)return;
+  const l=leads.find(x=>x.id===li.dataset.id),a=e.target.closest('[data-a]')?.dataset.a;
+  if(!a){if(!e.target.closest('.ag-edit'))openFicha(l.id);return}
+  if(a==='ajustar'){li.querySelector('.ag-edit').hidden=false;li.querySelector('.ag-acts').hidden=true;li.querySelector('.ag-edit input').focus();return}
+  if(a==='cancelar'){renderAgenda();return}
+  try{
+    if(a==='salvar'){
+      const v=li.querySelector('.ag-edit input').value;if(!v){toast('Escolha a data e a hora');return}
+      if(v===l.reuniao){renderAgenda();return}
+      await updLead(l.id,{reuniao_em:new Date(v).toISOString()});
+      await sb.from('interacoes').insert({lead_id:l.id,org_id:me.org_id,autor_id:me.id,canal:'sistema',texto:'Reunião remarcada para '+quando(v)});
+      await loadLeads();renderAgenda();toast('Horário ajustado');
+    }
+    if(a==='excluir'){
+      if(!confirm('Excluir a reunião com '+l.nome+'? O lead continua no funil.'))return;
+      // Sem reunião, o estágio "Reunião marcada" volta para "Respondeu".
+      const patch={reuniao_em:null};if(l.estagio==='reuniao_marcada')patch.estagio='respondeu';
+      await updLead(l.id,patch);
+      await sb.from('interacoes').insert({lead_id:l.id,org_id:me.org_id,autor_id:me.id,canal:'sistema',texto:'Reunião de '+quando(l.reuniao)+' excluída'});
+      await loadLeads();renderAgenda();toast('Reunião excluída');
+    }
+  }catch(err){fail(err,'Não salvou')}
+};
 
 /* ---------- Rota do dia ---------- */
 function km(a,b){const R=6371,t=x=>x*Math.PI/180,dl=t(b.lat-a.lat),dg=t(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))*1.3}
@@ -589,6 +627,7 @@ async function getLegs(sel,otimizar=true){
 function buildRoute(L){
   const {ord,seg}=L,ev=[],dur=+cfg.dur,folga=+cfg.folga,aI=toMin(cfg.aIni),aF=toMin(cfg.aFim);
   const ida=seg[0];
+  if(L.fixos)return buildAgenda(L);
   let t=toMin(cfg.jIni);
   if(t-ida-folga<toMin(cfg.saida))t=toMin(cfg.jFim);
   if(t-ida-folga<toMin(cfg.saida))t=up15(toMin(cfg.saida)+ida+folga);
@@ -603,6 +642,23 @@ function buildRoute(L){
   const volta=seg[ord.length];ev.push({k:'volta',ini:t,fim:t+volta,tit:'Volta para casa',loc:cfg.end||'Casa'});
   return {...L,ev,tot:L.km};
 }
+// Rota da agenda: mantém os horários marcados e encaixa deslocamentos e almoço entre eles.
+function buildAgenda(L){
+  const {ord,seg,fixos}=L,ev=[],dur=+cfg.dur,folga=+cfg.folga,aI=toMin(cfg.aIni),aF=toMin(cfg.aFim),aD=+cfg.aDur;
+  let t=fixos[ord[0].id];const sai=Math.floor((t-seg[0]-folga)/5)*5;
+  ev.push({k:'viagem',ini:sai,fim:sai+seg[0],tit:'Viagem de ida até '+ord[0].cidade,loc:cfg.end||'Casa'});
+  let almoco=false;
+  ord.forEach((l,i)=>{
+    const alvo=fixos[l.id];let atraso=0;
+    if(i>0){const d=seg[i],li=Math.max(t,aI);
+      if(!almoco&&li<aF&&li+aD+d<=alvo){ev.push({k:'almoco',ini:li,fim:li+aD,tit:'Almoço'});t=li+aD;almoco=true}
+      ev.push({k:'deslocamento',ini:t,fim:t+d,tit:'Deslocamento até '+l.nome});
+      if(t+d>alvo)atraso=Math.round(t+d-alvo)}
+    t=alvo;ev.push({k:'reuniao',ini:t,fim:t+dur,tit:'Reunião: '+l.nome,loc:l.endereco,id:l.id,atraso});t+=dur});
+  if(!almoco&&t>=aI&&t<aF){ev.push({k:'almoco',ini:t,fim:t+aD,tit:'Almoço'});t+=aD}
+  ev.push({k:'volta',ini:t,fim:t+seg[ord.length],tit:'Volta para casa',loc:cfg.end||'Casa'});
+  return {...L,ev,tot:L.km};
+}
 const LBL={viagem:'Viagem',deslocamento:'Deslocamento',reuniao:'Reunião',almoco:'Almoço',volta:'Volta'};
 $('#gerarRota').onclick=async()=>{
   const ids=[...document.querySelectorAll('#rtLeads input:checked')].map(i=>i.value);
@@ -611,15 +667,32 @@ $('#gerarRota').onclick=async()=>{
   try{await recalcRota(leads.filter(l=>ids.includes(l.id)),true)}
   finally{btn.disabled=false;btn.textContent='Montar rota'}
 };
-async function recalcRota(sel,otimizar){
+async function recalcRota(sel,otimizar,fixos=null){
   const seq=++rotaSeq,L=await getLegs(sel,otimizar);if(seq!==rotaSeq)return;
-  rota=buildRoute(L);rota.data=$('#rtData').value;rota.manual=!otimizar;renderRota();
+  rota=buildRoute({...L,fixos});rota.data=$('#rtData').value;rota.agenda=!!fixos;rota.manual=!otimizar&&!fixos;renderRota();
 }
+$('#puxarAgenda').onclick=async()=>{
+  let date=$('#rtData').value;const dia=d=>leads.filter(l=>l.reuniao.startsWith(d));
+  if(!dia(date).length){
+    const hoje=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+    const prox=leads.map(l=>l.reuniao.slice(0,10)).filter(d=>d&&d>=hoje).sort()[0];
+    if(!prox){toast('Nenhuma reunião marcada na agenda');return}
+    date=prox;$('#rtData').value=date;toast('Sem reuniões no dia escolhido. Puxei '+new Date(date+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));
+  }
+  const ag=dia(date).sort((a,b)=>a.reuniao.localeCompare(b.reuniao)),ok=ag.filter(l=>l.lat!=null);
+  if(!ok.length){toast('As reuniões do dia não têm localização');return}
+  $('#rtCidade').value=ok[0].cidade;renderRotaSel();
+  document.querySelectorAll('#rtLeads input').forEach(i=>i.checked=ok.some(l=>l.id===i.value));
+  const b=$('#puxarAgenda');b.disabled=true;b.textContent='Calculando…';
+  try{await recalcRota(ok,false,Object.fromEntries(ok.map(l=>[l.id,toMin(l.reuniao.slice(11,16))])))}
+  finally{b.disabled=false;b.textContent='Puxar agenda do dia'}
+};
 function renderRota(){
   const ev=rota.ev;
   $('#rtStats').innerHTML=`<div><b>${fmt(ev[0].ini)}</b><span>Saída de casa</span></div><div><b>${rota.ord.length}</b><span>Reuniões</span></div><div><b>${fmt(ev.at(-1).fim)}</b><span>Chegada em casa</span></div><div><b>${Math.round(rota.tot)} km</b><span>${rota.real?'Total pelo Google':'Total estimado'}</span></div>`;
-  $('#timeline').innerHTML=ev.map(e=>`<li><div class="t">${fmt(e.ini)} – ${fmt(e.fim)}</div><div><div class="k ${e.k}">${LBL[e.k]}</div><div>${esc(e.tit.replace(/^Reunião: /,''))}</div>${e.loc&&e.k==='reuniao'?`<div class="meta">${esc(e.loc)}</div>`:''}</div></li>`).join('');
-  const ordem=rota.manual?'Ordem definida por você. ':'';
+  $('#timeline').innerHTML=ev.map(e=>`<li><div class="t">${fmt(e.ini)} – ${fmt(e.fim)}</div><div><div class="k ${e.k}">${LBL[e.k]}</div><div>${esc(e.tit.replace(/^Reunião: /,''))}</div>${e.loc&&e.k==='reuniao'?`<div class="meta">${esc(e.loc)}</div>`:''}${e.atraso?`<div class="err" style="margin-top:2px;font-size:13px">Chegada prevista ${e.atraso} min depois do horário.</div>`:''}</div></li>`).join('');
+  const atr=ev.filter(e=>e.atraso).length;
+  const ordem=rota.agenda?'Horários da agenda'+(atr?`. Atenção: ${atr} reuni${atr>1?'ões':'ão'} sem tempo de deslocamento suficiente`:'')+'. ':rota.manual?'Ordem definida por você. ':'';
   $('#rtNote').textContent=rota.real?ordem+(rota.transito?'Tempos calculados pelo Google Maps, com trânsito previsto para o horário.':'Tempos calculados pelo Google Maps.'):ordem+'O Google não respondeu ('+rota.erro+'). Tempos estimados pela distância em linha reta.';
   $('#ordNote').textContent='Arraste pela alça ou use as setas para mudar a ordem. Os horários se recalculam sozinhos.';
   renderOrdem();
