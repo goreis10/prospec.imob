@@ -28,8 +28,8 @@ nav button{background:none;border:0;color:var(--muted);font:inherit;font-size:14
 nav button.on{color:var(--text);background:var(--card)}
 main{padding:clamp(24px,4vw,40px) var(--gut) 80px}
 .page{display:none}.page.on{display:block}
-h1{font-size:clamp(34px,6vw,48px);line-height:1.08;letter-spacing:-.015em;font-weight:700;margin:0 0 8px}
-.lead{color:var(--muted);font-size:clamp(16px,2vw,19px);margin:0 0 clamp(20px,3vw,32px);max-width:720px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;letter-spacing:-.015em;font-weight:700;margin:0 0 6px}
+.lead{color:var(--muted);font-size:14px;line-height:1.45;margin:0 0 18px;max-width:640px}
 h2{font-size:21px;font-weight:600;margin:32px 0 12px}
 .panel{background:var(--card);border-radius:18px;padding:clamp(16px,2.5vw,24px);min-width:0}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
@@ -78,6 +78,59 @@ dialog{position:relative}
 @media (max-width:600px){.fbar select{flex:1 1 calc(50% - 10px);font-size:14px}.fbar #fBusca{flex:1 1 100%}}
 .card .sub{font-size:12px;color:var(--muted);margin-top:4px}
 .ag{flex-wrap:wrap;cursor:pointer}
+/* Ranking: cabeçalho compacto */
+.rk-head{display:grid;grid-template-columns:minmax(240px,1fr) minmax(260px,1fr) minmax(300px,1.3fr);gap:14px;align-items:start;margin-bottom:14px}
+.rk-head .lead{margin-bottom:0}
+@media (max-width:1100px){.rk-head{grid-template-columns:1fr 1fr}.rk-tit{grid-column:1/-1}}
+@media (max-width:680px){.rk-head{grid-template-columns:1fr}}
+.mini{padding:12px 14px}
+.mini-t{font-size:13px;font-weight:600}
+details.mini>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+details.mini>summary::-webkit-details-marker{display:none}
+details.mini>summary::after{content:'Ajustar';font-size:13px;color:var(--accent)}
+details.mini[open]>summary::after{content:'Fechar'}
+details.mini .formula{font-size:12.5px;padding:8px 10px;margin:8px 0}
+details.mini .field{margin:10px 0}
+#spResumo{font-size:12.5px;color:var(--muted);display:block;margin-top:4px;font-variant-numeric:tabular-nums}
+.cloud-mini .cloud{min-height:0;max-height:118px;overflow:hidden;gap:0 10px;padding:6px 0;justify-content:flex-start}
+.cloud-mini .row{gap:6px}
+.cloud-mini .btn{font-size:13px;padding:4px 0}
+#rvInfo{font-size:12px}
+th[data-s]{cursor:pointer;user-select:none;white-space:nowrap}
+th[data-s]:hover{color:var(--text)}
+th[data-s].on{color:var(--accent)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;background:var(--soft);color:var(--accent);border-radius:980px;padding:5px 6px 5px 12px}
+.chip button{border:0;background:none;color:inherit;font-size:16px;line-height:1;cursor:pointer;padding:0 4px}
+/* Funil: cabe na janela; cada etapa rola sozinha */
+.board{grid-template-rows:minmax(0,1fr);align-items:stretch}
+.board .col{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.col-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -6px;padding:0 6px 4px}
+body.fit main{padding-bottom:12px}
+/* Agenda: visão semanal */
+.ag-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ag-head .lead{margin-bottom:0}
+.wk-nav{margin-bottom:10px;gap:8px}
+.wk-nav b{font-size:15px}
+.wk{padding:0;overflow:auto;max-height:calc(100dvh - 230px);min-height:360px}
+.wk-g{display:grid;min-width:max-content;position:relative}
+.wk-h{position:sticky;top:0;z-index:3;background:var(--card);border-bottom:1px solid var(--line);padding:10px 8px;font-size:13px;text-align:center;color:var(--muted)}
+.wk-h b{display:block;font-size:20px;color:var(--text);font-weight:600}
+.wk-h.hoje b{color:#fff;background:var(--accent);border-radius:50%;width:34px;height:34px;line-height:34px;margin:2px auto 0}
+.wk-ax{position:sticky;left:0;z-index:2;background:var(--card);border-right:1px solid var(--line)}
+.wk-ax span{position:absolute;right:6px;font-size:11px;color:var(--muted);transform:translateY(-50%)}
+.wk-h.wk-c{position:sticky;left:0;z-index:4}
+.wk-d{position:relative;border-right:1px solid var(--line);background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px var(--hh))}
+.wk-d:last-child{border-right:0}
+.wk-d.hoje{background-color:color-mix(in srgb,var(--accent) 4%,transparent)}
+.ev{position:absolute;left:4px;right:4px;border-radius:8px;font-size:12px;line-height:1.25;padding:3px 6px;overflow:hidden;display:flex;gap:4px;align-items:flex-start;cursor:default}
+.ev .i{flex:none;font-size:13px}
+.ev small{display:block;color:var(--muted);font-size:11px}
+.ev-reuniao{background:color-mix(in srgb,var(--accent) 14%,var(--card));border-left:3px solid var(--accent);cursor:pointer;z-index:1}
+.ev-reuniao:hover{background:color-mix(in srgb,var(--accent) 22%,var(--card))}
+.ev-viagem,.ev-deslocamento,.ev-volta{background:color-mix(in srgb,var(--purple) 10%,var(--card));border-left:3px dashed var(--purple);color:var(--purple)}
+.ev-almoco{background:color-mix(in srgb,var(--green) 12%,var(--card));border-left:3px solid var(--green);color:var(--green)}
+.ev.atraso{outline:2px solid var(--orange);outline-offset:-2px}
+.ev.curto{align-items:center;padding-top:0;padding-bottom:0}
 .ag .hr{font-variant-numeric:tabular-nums;font-weight:600;width:56px;flex:none}
 .ag-acts{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 .ag-acts .btn,.ag-edit .btn{font-size:14px;padding:7px 10px}
@@ -159,7 +212,7 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 
 <section id="p-busca" class="page">
 <h1>Encontre as imobiliárias da cidade.</h1>
-<p class="lead">Resultados direto do Google Maps. Marque as que interessam e salve como leads.</p>
+<p class="lead">Resultados do Google Maps. Marque as que interessam e salve como leads.</p>
 <div class="panel">
 <div class="row"><input id="cidade" class="grow" placeholder="Ex.: São José dos Campos"><select id="uf" aria-label="Estado"></select><button class="btn" id="buscar">Buscar</button></div>
 <p class="err" id="buscaErr" hidden></p>
@@ -169,32 +222,42 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 </section>
 
 <section id="p-ranking" class="page">
-<h1>As melhores primeiro.</h1>
-<p class="lead" id="rkLead">A prioridade combina a nota do Google e o volume de avaliações. Ajuste os pesos abaixo.</p>
-<div class="row" style="margin-bottom:16px"><select id="rkCidade"></select><span class="meta" id="rkFiltro"></span></div>
-<div class="split" style="margin-bottom:20px">
-<div class="panel">
-<h2 style="margin:0">Como a prioridade é calculada</h2>
+<div class="rk-head">
+<div class="rk-tit"><h1>As melhores primeiro.</h1>
+<p class="lead">Prioridade = nota do Google + volume de avaliações. Toque nos pesos para ajustar.</p></div>
+<details class="panel mini" id="spBox">
+<summary><div><span class="mini-t">Como a prioridade é calculada</span><span id="spResumo"></span></div></summary>
 <div class="formula" id="spFormula"></div>
-<div class="field"><label for="spWn">Peso da nota: <b id="spWnV"></b> · peso do volume de avaliações: <b id="spWvV"></b></label><input type="range" id="spWn" min="0" max="100" step="5"></div>
-<div class="field"><label for="spRef">Número de avaliações que conta como volume máximo</label><select id="spRef"><option>100</option><option>250</option><option>500</option><option>1000</option><option>2000</option></select></div>
-<label class="check"><input type="checkbox" id="spBayes"> Usar média bayesiana: nota com poucas avaliações puxa para a média da cidade</label>
+<div class="field"><label for="spWn">Peso da nota: <b id="spWnV"></b> · peso do volume: <b id="spWvV"></b></label><input type="range" id="spWn" min="0" max="100" step="5"></div>
+<div class="field"><label for="spRef">Avaliações que contam como volume máximo</label><select id="spRef"><option>100</option><option>250</option><option>500</option><option>1000</option><option>2000</option></select></div>
+<label class="check"><input type="checkbox" id="spBayes"> Média bayesiana: poucas avaliações puxam para a média da cidade</label>
 <div class="field" id="spMBox"><label for="spM">Avaliações de confiança (m): <b id="spMV"></b></label><input type="range" id="spM" min="0" max="100" step="5"></div>
 <div class="row"><button class="btn" id="spSalvar" disabled>Salvar pesos</button><button class="btn ghost" id="spPadrao">Voltar ao padrão</button></div>
 <p class="note" id="spNote"></p>
-</div>
-<div class="panel">
-<h2 style="margin:0">O que dizem as avaliações</h2>
+</details>
+<div class="panel mini cloud-mini">
+<span class="mini-t">O que dizem as avaliações</span>
 <div class="cloud" id="cloud"></div>
 <div class="row"><button class="btn ghost" id="rvBuscar">Buscar avaliações no Google</button><span class="meta grow" id="rvInfo"></span></div>
 </div>
 </div>
-<div class="panel scroll"><table><thead><tr><th>#</th><th>Imobiliária</th><th>Nota</th><th class="hide-sm">Avaliações</th><th>Prioridade</th><th class="hide-sm">Estágio</th></tr></thead><tbody id="rkBody"></tbody></table></div>
+<div class="panel fbar">
+<input id="rBusca" type="search" class="grow" placeholder="Buscar por nome ou endereço" aria-label="Buscar">
+<select id="rkCidade" aria-label="Cidade"></select>
+<select id="rEst" aria-label="Estágio"></select>
+<select id="rPrio" aria-label="Prioridade mínima"><option value="0">Prioridade</option><option value="40">Prioridade 40+</option><option value="60">Prioridade 60+</option><option value="80">Prioridade 80+</option></select>
+<select id="rNota" aria-label="Nota mínima"><option value="0">Nota</option><option value="4">Nota 4,0+</option><option value="4.5">Nota 4,5+</option></select>
+<select id="rOrdem" aria-label="Ordenar"><option value="score">Ordenar: prioridade</option><option value="nome">Ordenar: nome (A–Z)</option><option value="nota">Ordenar: nota</option><option value="avaliacoes">Ordenar: nº de avaliações</option><option value="estagio">Ordenar: estágio</option></select>
+<span id="rkFiltro"></span>
+<button class="btn ghost" id="rLimpa" hidden>Limpar filtros</button>
+<span class="meta" id="rConta"></span>
+</div>
+<div class="panel scroll"><table><thead><tr><th>#</th><th data-s="nome">Imobiliária</th><th data-s="nota">Nota</th><th class="hide-sm" data-s="avaliacoes">Avaliações</th><th data-s="score">Prioridade</th><th class="hide-sm" data-s="estagio">Estágio</th></tr></thead><tbody id="rkBody"></tbody></table></div>
 </section>
 
 <section id="p-funil" class="page">
 <h1>Funil de contato.</h1>
-<p class="lead">Arraste o card para outra coluna para mudar o estágio. No celular, segure o card antes de arrastar. Toque no card para abrir a ficha.</p>
+<p class="lead">Arraste o card para mudar o estágio (no celular, segure antes). Toque para abrir a ficha.</p>
 <div class="panel fbar" id="fbar">
 <input id="fBusca" type="search" class="grow" placeholder="Buscar por nome ou endereço" aria-label="Buscar">
 <select id="fCidade" aria-label="Cidade"></select>
@@ -209,14 +272,20 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 </section>
 
 <section id="p-agenda" class="page">
-<h1>Reuniões marcadas.</h1>
-<p class="lead">Tudo que tem data na ficha aparece aqui, por dia.</p>
+<div class="ag-head"><div><h1>Reuniões marcadas.</h1>
+<p class="lead">Reuniões com data na ficha. Ícones: 🤝 reunião, 🚗 deslocamento, 🍽️ almoço, 🏠 volta.</p></div>
+<div class="seg" id="agVista"><button data-v="semana">Semana</button><button data-v="lista">Lista</button></div></div>
+<div id="agSemana">
+<div class="row wk-nav"><button class="icon" id="wkPrev" aria-label="Semana anterior">‹</button><button class="btn ghost" id="wkHoje">Hoje</button><button class="icon" id="wkNext" aria-label="Próxima semana">›</button><b id="wkTit"></b></div>
+<div class="panel wk" id="wkGrid"></div>
+<p class="note" id="wkNote"></p>
+</div>
 <div id="agendaList"></div>
 </section>
 
 <section id="p-rota" class="page">
 <h1>Rota do dia.</h1>
-<p class="lead">Escolha a cidade e o dia. O app ordena as visitas pelo menor trajeto saindo de casa e monta os horários a sugerir para cada imobiliária.</p>
+<p class="lead">Escolha a cidade e o dia. O app ordena as visitas pelo menor trajeto, saindo de casa.</p>
 <div class="panel">
 <div class="row"><select id="rtCidade" class="grow"></select><input type="date" id="rtData"><button class="btn" id="gerarRota">Montar rota</button><button class="btn ghost" id="puxarAgenda">Puxar agenda do dia</button></div>
 <ul class="list" id="rtLeads"></ul>
@@ -292,6 +361,7 @@ const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuni
    Principal = nova fase do produto; secundária = recursos novos; correção = ajustes e consertos.
    A primeira da lista é a versão atual. Ao publicar, acrescente uma entrada no topo. */
 const NOVIDADES=[
+  {v:'1.6',data:'2026-11-25',itens:['Ranking: tabela em destaque, com filtros e ordem. Toque no título da coluna para ordenar.','Ranking: pesos e nuvem de avaliações ficam compactos, ao lado do título.','Funil: cabe na janela. Cada etapa rola sozinha.','Agenda: nova visão por semana, com os dias lado a lado e ícones para reuniões, deslocamentos e almoço.','Textos de ajuda viraram notas curtas abaixo dos títulos.']},
   {v:'1.5',data:'2026-11-25',itens:['Funil: filtre por nome, cidade, prioridade, nota e reunião.','Funil: ordene os cards por prioridade, nome, nota, avaliações, reunião mais próxima ou atualização recente.','O app lembra seus filtros neste aparelho.']},
   {v:'1.4',data:'2026-10-29',itens:['Fichas e novidades: feche pelo X no topo, sem rolar até o fim.','Agenda: ajuste o horário ou exclua a reunião direto na lista.','Rota do dia: puxe a agenda do dia. A rota respeita os horários marcados e avisa quando não dá tempo de chegar.']},
   {v:'1.3',data:'2026-10-29',itens:['Número de versão e novidades em Configurações → Sobre.','Depois de cada atualização, o app mostra o que mudou.']},
@@ -472,14 +542,14 @@ function wordSet(l){return l._w??=new Set(comTxt(l).flatMap(t=>tokens(t).map(x=>
 function renderCloud(list){
   const cnt=new Map(),form=new Map();
   list.forEach(l=>comTxt(l).forEach(t=>tokens(t).forEach(([k,w])=>{cnt.set(k,(cnt.get(k)||0)+1);const f=form.get(k)||{};f[w]=(f[w]||0)+1;form.set(k,f)})));
-  const top=[...cnt].sort((a,b)=>b[1]-a[1]).slice(0,60);
+  const top=[...cnt].sort((a,b)=>b[1]-a[1]).slice(0,36);
   const sem=list.filter(l=>!l.comentariosEm);
-  if(!top.length)$('#cloud').innerHTML=`<p class="empty" style="padding:24px 0">${list.length?'Nenhuma avaliação carregada ainda. Toque em Buscar avaliações no Google.':'Nenhum lead nesta seleção.'}</p>`;
+  if(!top.length)$('#cloud').innerHTML=`<p class="meta" style="margin:8px 0">${list.length?'Nenhuma avaliação carregada ainda. Toque em Buscar avaliações no Google.':'Nenhum lead nesta seleção.'}</p>`;
   else{const max=top[0][1],min=top.at(-1)[1],rank=new Map(top.map(([k],i)=>[k,i]));
     $('#cloud').innerHTML=[...top].sort((a,b)=>hash(a[0])-hash(b[0])).map(([k,c])=>{const f=form.get(k),w=Object.keys(f).sort((a,b)=>f[b]-f[a])[0],x=max===min?.5:(c-min)/(max-min);
-      return `<button data-w="${esc(k)}" class="${rank.get(k)<8?'top':''} ${rkWord===k?'on':''}" style="font-size:${Math.round(14+x*26)}px;font-weight:${x>.5?600:400};opacity:${(.55+x*.45).toFixed(2)}" title="${c} menç${c>1?'ões':'ão'}">${esc(w)}</button>`}).join('')}
+      return `<button data-w="${esc(k)}" class="${rank.get(k)<8?'top':''} ${rkWord===k?'on':''}" style="font-size:${Math.round(12+x*15)}px;font-weight:${x>.5?600:400};opacity:${(.55+x*.45).toFixed(2)}" title="${c} menç${c>1?'ões':'ão'}">${esc(w)}</button>`}).join('')}
   $('#rvBuscar').hidden=!sem.length||me.papel==='leitor';
-  $('#rvInfo').textContent=`${list.length-sem.length} de ${list.length} imobiliárias com avaliações. O Google entrega até 5 por imobiliária. Cada uma usa 1 consulta (limite de 30 por dia). Até 10 por vez.`;
+  $('#rvInfo').textContent=`${list.length-sem.length} de ${list.length} com avaliações · 1 consulta por imobiliária (30/dia), até 10 por vez`;
 }
 function renderSP(){
   const p=spDraft||sp,adm=me.papel==='admin';
@@ -490,24 +560,45 @@ function renderSP(){
   $('#spSalvar').hidden=$('#spPadrao').hidden=!adm;$('#spSalvar').disabled=!spDraft;
   $('#spFormula').innerHTML=`Prioridade = <b>${p.peso_nota}</b> × nota ÷ 5 + <b>${p.peso_volume}</b> × mín(log(avaliações + 1) ÷ log(${p.ref_avaliacoes}), 1)`+
     (p.bayes?`<br>nota = (avaliações × nota + <b>${p.m}</b> × média da cidade) ÷ (avaliações + <b>${p.m}</b>)`:'')+'<br><span class="meta">Resultado de 0 a 100.</span>';
+  $('#spResumo').textContent=`${p.peso_nota} nota + ${p.peso_volume} volume · ref. ${p.ref_avaliacoes} avaliações${p.bayes?' · bayesiana (m='+p.m+')':''}${spDraft?' · prévia':''}`;
   $('#spNote').textContent=!adm?'Só o admin altera os pesos.':spDraft?'Prévia na tabela. Salve para aplicar a toda a equipe.':'';
 }
+/* Filtros e ordem do ranking (lembrados neste aparelho) */
+const RK_DEF={busca:'',cidade:'',est:'',prio:'0',nota:'0',ordem:'score',dir:''};
+let rk={...RK_DEF},rkBase=[];try{rk={...RK_DEF,...JSON.parse(local.get('rk_filtros','{}'))}}catch(e){}
+const RK_IDS={rBusca:'busca',rkCidade:'cidade',rEst:'est',rPrio:'prio',rNota:'nota',rOrdem:'ordem'};
+const RK_SUBIR={nome:1,estagio:1};  // ordem padrão: A–Z e estágio do funil sobem; números descem
+const RK_K={score:r=>r.s.t,nota:r=>r.l.nota??-1,avaliacoes:r=>r.l.avaliacoes,estagio:r=>IDX[r.l.estagio]};
+const rkSalvar=()=>local.set('rk_filtros',JSON.stringify(rk));
 function renderRanking(){
-  const sel=$('#rkCidade'),cur=sel.value;
-  sel.innerHTML='<option value="">Todas as cidades</option>'+cities().map(c=>`<option ${c===cur?'selected':''}>${esc(c)}</option>`).join('');
+  const cs=cities();if(rk.cidade&&!cs.includes(rk.cidade))rk.cidade='';
+  $('#rkCidade').innerHTML='<option value="">Cidades</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('');
+  $('#rEst').innerHTML='<option value="">Estágios</option>'+ST.map(([k,lab])=>`<option value="${k}">${lab}</option>`).join('');
+  Object.entries(RK_IDS).forEach(([id,k])=>{if($('#'+id).value!==rk[k])$('#'+id).value=rk[k]});
   renderSP();
-  const p=spDraft||sp,med=cityMeans();
-  let list=leads.filter(l=>!sel.value||l.cidade===sel.value);
-  renderCloud(list);
-  if(rkWord)list=list.filter(l=>wordSet(l).has(rkWord));
-  $('#rkFiltro').innerHTML=rkWord?`Só as que citam “${esc($('#cloud .on')?.textContent||rkWord)}”. <button class="btn ghost" id="rkLimpa">Mostrar todas</button>`:'';
-  const rows=list.map(l=>({l,s:scoreParts(l.nota,l.avaliacoes,p,med[l.cidade])})).sort((a,b)=>b.s.t-a.s.t);
-  $('#rkBody').innerHTML=rows.length?rows.map(({l,s},i)=>`<tr class="click" data-id="${l.id}"><td>${i+1}</td><td><div class="name">${esc(l.nome)}</div><div class="meta">${esc(l.cidade)}</div></td><td><span class="star">★</span> ${nota(l.nota)}</td><td class="hide-sm">${l.avaliacoes}</td><td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="scorebar"><i style="width:${s.t}%"></i></div><b>${s.t}</b></div><div class="parts">nota ${Math.round(s.n)} + volume ${Math.round(s.v)}</div></td><td class="meta hide-sm">${LAB[l.estagio]}</td></tr>`).join(''):`<tr><td colspan="6" class="empty">${leads.length?'Nenhuma imobiliária nesta seleção.':'Nenhum lead ainda. Comece pela Busca.'}</td></tr>`;
+  const p=spDraft||sp,med=cityMeans(),q=norm(rk.busca.trim());
+  const base=leads.filter(l=>(!rk.cidade||l.cidade===rk.cidade)&&(!rk.est||l.estagio===rk.est)&&(!q||norm(l.nome+' '+l.endereco).includes(q))&&(+rk.nota===0||(l.nota??0)>=+rk.nota))
+    .map(l=>({l,s:scoreParts(l.nota,l.avaliacoes,p,med[l.cidade])})).filter(x=>x.s.t>=+rk.prio);
+  rkBase=base.map(x=>x.l);
+  renderCloud(rkBase);
+  const d=+rk.dir||(RK_SUBIR[rk.ordem]?1:-1),K=RK_K[rk.ordem];
+  const rows=(rkWord?base.filter(x=>wordSet(x.l).has(rkWord)):base)
+    .sort((a,b)=>d*(rk.ordem==='nome'?a.l.nome.localeCompare(b.l.nome,'pt-BR'):(K||RK_K.score)(a)-(K||RK_K.score)(b))||b.s.t-a.s.t);
+  $('#rkFiltro').innerHTML=rkWord?`<span class="chip">Citam “${esc($('#cloud .on')?.textContent||rkWord)}”<button id="rkLimpa" aria-label="Remover filtro de palavra">×</button></span>`:'';
+  const ativo=Object.keys(RK_DEF).some(k=>k!=='ordem'&&k!=='dir'&&rk[k]!==RK_DEF[k])||!!rkWord;
+  $('#rLimpa').hidden=!ativo;$('#rConta').textContent=ativo?`${rows.length} de ${leads.length} leads`:`${leads.length} lead${leads.length===1?'':'s'}`;
+  document.querySelectorAll('#p-ranking th[data-s]').forEach(th=>{const on=th.dataset.s===rk.ordem;th.dataset.l??=th.textContent;
+    th.classList.toggle('on',on);th.textContent=th.dataset.l+(on?(d>0?' ↑':' ↓'):'')});
+  $('#rkBody').innerHTML=rows.length?rows.map(({l,s},i)=>`<tr class="click" data-id="${l.id}"><td>${i+1}</td><td><div class="name">${esc(l.nome)}</div><div class="meta">${esc(l.cidade)}</div></td><td><span class="star">★</span> ${nota(l.nota)}</td><td class="hide-sm">${l.avaliacoes}</td><td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="scorebar"><i style="width:${s.t}%"></i></div><b>${s.t}</b></div><div class="parts">nota ${Math.round(s.n)} + volume ${Math.round(s.v)}</div></td><td class="meta hide-sm">${LAB[l.estagio]}</td></tr>`).join(''):`<tr><td colspan="6" class="empty">${leads.length?'Nenhuma imobiliária com esses filtros.':'Nenhum lead ainda. Comece pela Busca.'}</td></tr>`;
 }
-$('#rkCidade').onchange=()=>{rkWord=null;renderRanking()};
+function rkEdit(){Object.entries(RK_IDS).forEach(([id,k])=>{const v=$('#'+id).value;if(k==='ordem'&&v!==rk.ordem)rk.dir='';if(k==='cidade'&&v!==rk.cidade)rkWord=null;rk[k]=v});rkSalvar();renderRanking()}
+Object.keys(RK_IDS).forEach(id=>$('#'+id)[id==='rBusca'?'oninput':'onchange']=rkEdit);
+$('#p-ranking thead').onclick=e=>{const th=e.target.closest('th[data-s]');if(!th)return;const o=th.dataset.s;
+  if(rk.ordem===o)rk.dir=String(-(+rk.dir||(RK_SUBIR[o]?1:-1)));else{rk.ordem=o;rk.dir=''}rkSalvar();renderRanking()};
+$('#rLimpa').onclick=()=>{rk={...RK_DEF,ordem:rk.ordem,dir:rk.dir};rkWord=null;rkSalvar();renderRanking()};
 $('#rkBody').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)openFicha(tr.dataset.id)};
 $('#cloud').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;rkWord=rkWord===b.dataset.w?null:b.dataset.w;renderRanking()};
-$('#rkFiltro').onclick=e=>{if(e.target.id==='rkLimpa'){rkWord=null;renderRanking()}};
+$('#rkFiltro').onclick=e=>{if(e.target.closest('#rkLimpa')){rkWord=null;renderRanking()}};
 function spEdit(){const wn=+$('#spWn').value;
   const d={peso_nota:wn,peso_volume:100-wn,ref_avaliacoes:+$('#spRef').value,bayes:$('#spBayes').checked,m:+$('#spM').value};
   spDraft=spEq(d,sp)?null:d;renderRanking()}
@@ -519,7 +610,7 @@ $('#spSalvar').onclick=async()=>{
     sp={...SP_DEF,...data};spDraft=null;await loadLeads();renderRanking();toast('Pesos salvos. Prioridades recalculadas.')}
   catch(e){b.disabled=false;fail(e,'Não salvou')}};
 $('#rvBuscar').onclick=async()=>{
-  const sel=$('#rkCidade').value,ids=leads.filter(l=>(!sel||l.cidade===sel)&&!l.comentariosEm).slice(0,10).map(l=>l.imobId);if(!ids.length)return;
+  const ids=rkBase.filter(l=>!l.comentariosEm).slice(0,10).map(l=>l.imobId);if(!ids.length)return;
   const b=$('#rvBuscar');b.disabled=true;b.textContent='Buscando…';
   try{await buscarAvaliacoes(ids)}catch(e){fail(e,'Não buscou')}
   finally{b.disabled=false;b.textContent='Buscar avaliações no Google';if(page==='ranking')renderRanking()}};
@@ -550,8 +641,13 @@ function renderFunil(){
   const sub=l=>ff.ordem==='reuniao'&&l.reuniao?`<div class="sub">Reunião ${new Date(l.reuniao).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</div>`
     :ff.ordem==='avaliacoes'?`<div class="sub">${l.avaliacoes} avaliações</div>`:ff.ordem==='recente'&&l.atualizado?`<div class="sub">Atualizado ${new Date(l.atualizado).toLocaleDateString('pt-BR')}</div>`:'';
   $('#board').innerHTML=ST.map(([k,lab])=>{const it=list.filter(l=>l.estagio===k);
-    return `<div class="col" data-k="${k}"><h3>${lab}<span>${it.length}</span></h3>${it.map(l=>`<div class="card" data-id="${l.id}"><div class="name">${esc(l.nome)}</div><div class="meta">${esc(l.cidade)} · <span class="star">★</span> ${nota(l.nota)} · prioridade ${l.score}</div>${sub(l)}<select data-id="${l.id}" aria-label="Estágio">${ST.map(([x,xl])=>`<option value="${x}" ${x===k?'selected':''}>${xl}</option>`).join('')}</select></div>`).join('')}</div>`}).join('');
+    return `<div class="col" data-k="${k}"><h3>${lab}<span>${it.length}</span></h3><div class="col-list">${it.map(l=>`<div class="card" data-id="${l.id}"><div class="name">${esc(l.nome)}</div><div class="meta">${esc(l.cidade)} · <span class="star">★</span> ${nota(l.nota)} · prioridade ${l.score}</div>${sub(l)}<select data-id="${l.id}" aria-label="Estágio">${ST.map(([x,xl])=>`<option value="${x}" ${x===k?'selected':''}>${xl}</option>`).join('')}</select></div>`).join('')}</div></div>`}).join('');
+  fitBoard();
 }
+// O funil ocupa a altura da janela; cada etapa rola por conta própria.
+function fitBoard(){const b=$('#board');if(page!=='funil'){b.style.height='';return}
+  b.style.height=Math.max(300,innerHeight-(b.getBoundingClientRect().top+scrollY)-12)+'px'}
+addEventListener('resize',()=>{if(page==='funil')fitBoard()});
 function ffEdit(){Object.entries(FF_IDS).forEach(([id,k])=>ff[k]=$('#'+id).value);local.set('funil_filtros',JSON.stringify(ff));renderFunil()}
 Object.keys(FF_IDS).forEach(id=>$('#'+id)[id==='fBusca'?'oninput':'onchange']=ffEdit);
 $('#fLimpa').onclick=()=>{ff={...FF_DEF,ordem:ff.ordem};local.set('funil_filtros',JSON.stringify(ff));renderFunil()};
@@ -563,8 +659,10 @@ const clearOver=()=>document.querySelectorAll('.col.over').forEach(c=>c.classLis
 const markOver=(x,y)=>{clearOver();document.elementFromPoint(x,y)?.closest('#board .col')?.classList.add('over')};
 dragify($('#board'),'.card',{
   // Perto da borda, o quadro rola sozinho enquanto o card estiver ali.
+  // Perto do topo ou do fim de uma etapa, a lista dela rola.
   move(it,x,y){markOver(x,y);const b=$('#board'),r=b.getBoundingClientRect(),d=x<r.left+48?-1:x>r.right-48?1:0;
-    clearInterval(edgeT);if(d)edgeT=setInterval(()=>{b.scrollLeft+=d*14;markOver(x,y)},16)},
+    const L=document.elementFromPoint(x,y)?.closest('#board .col-list'),lr=L?.getBoundingClientRect(),v=L?(y<lr.top+40?-1:y>lr.bottom-40?1:0):0;
+    clearInterval(edgeT);if(d||v)edgeT=setInterval(()=>{if(d)b.scrollLeft+=d*14;if(v)L.scrollTop+=v*10;markOver(x,y)},16)},
   drop(it,x,y){clearInterval(edgeT);clearOver();const c=document.elementFromPoint(x,y)?.closest('#board .col');if(c)setStage(it.dataset.id,c.dataset.k)}});
 
 /* ---------- Ficha ---------- */
@@ -600,7 +698,7 @@ async function openFicha(id){
 }
 
 /* ---------- Agenda ---------- */
-function renderAgenda(){
+function renderLista(){
   const it=leads.filter(l=>l.reuniao).sort((a,b)=>a.reuniao.localeCompare(b.reuniao));
   if(!it.length){$('#agendaList').innerHTML='<div class="panel empty">Nenhuma reunião marcada. Marque pela ficha da imobiliária ou pela Rota do dia.</div>';return}
   const days={};it.forEach(l=>{(days[l.reuniao.slice(0,10)]??=[]).push(l)});
@@ -608,6 +706,58 @@ function renderAgenda(){
     <div class="ag-edit" hidden><input type="datetime-local" value="${l.reuniao}" aria-label="Novo horário"><button class="btn" data-a="salvar">Salvar</button><button class="btn ghost" data-a="cancelar">Cancelar</button></div></div>
     <div class="ag-acts"><button class="btn ghost" data-a="ajustar">Ajustar horário</button><button class="btn ghost" data-a="excluir" style="color:var(--orange)">Excluir</button></div></li>`).join('')}</ul></div></div>`).join('');
 }
+/* Visão semanal: dias lado a lado, com deslocamentos estimados pela distância (sem consultar o Google). */
+let agVista=local.get('agenda_vista','semana'),agSem=null;
+const ymd=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const segunda=d=>{const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return ymd(x)};
+const addDias=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymd(d)};
+const ICO={reuniao:'🤝',viagem:'🚗',deslocamento:'🚗',almoco:'🍽️',volta:'🏠'};
+function renderAgenda(){
+  document.querySelectorAll('#agVista button').forEach(b=>b.classList.toggle('on',b.dataset.v===agVista));
+  $('#agSemana').hidden=agVista!=='semana';$('#agendaList').hidden=agVista!=='lista';
+  agVista==='semana'?renderSemana():renderLista();
+}
+function eventosDia(d){
+  const ls=leads.filter(l=>l.reuniao.startsWith(d)).sort((a,b)=>a.reuniao.localeCompare(b.reuniao));if(!ls.length)return[];
+  const com=ls.filter(l=>l.lat!=null),home={lat:+cfg.lat,lng:+cfg.lng};let ev=[];
+  if(com.length){const pts=[home,...com,home],seg=[];for(let i=1;i<pts.length;i++)seg.push(mins(pts[i-1],pts[i]));
+    ev=buildAgenda({ord:com,seg,km:0,fixos:Object.fromEntries(com.map(l=>[l.id,toMin(l.reuniao.slice(11,16))]))}).ev}
+  ls.filter(l=>l.lat==null).forEach(l=>{const t=toMin(l.reuniao.slice(11,16));ev.push({k:'reuniao',ini:t,fim:t+(+cfg.dur),tit:'Reunião: '+l.nome,loc:l.endereco,id:l.id})});
+  return ev;
+}
+function renderSemana(){
+  const hoje=ymd(new Date()),comReu=new Set(leads.map(l=>l.reuniao.slice(0,10)).filter(Boolean));
+  if(!agSem){agSem=segunda(new Date());
+    // Semana atual vazia: abre na semana da próxima reunião.
+    if(![...Array(7)].some((_,i)=>comReu.has(addDias(agSem,i)))){const prox=[...comReu].filter(d=>d>=hoje).sort()[0];if(prox)agSem=segunda(new Date(prox+'T12:00'))}}
+  const dias=[...Array(7)].map((_,i)=>addDias(agSem,i)),evs=dias.map(eventosDia),all=evs.flat();
+  let i0=7*60,i1=19*60;all.forEach(e=>{i0=Math.min(i0,Math.floor(e.ini/60)*60);i1=Math.max(i1,Math.ceil(e.fim/60)*60)});
+  const PX=.9,H=(i1-i0)*PX,dt=d=>new Date(d+'T12:00');
+  const a=dt(dias[0]),b=dt(dias[6]);
+  $('#wkTit').textContent=(a.getMonth()===b.getMonth()?a.getDate():a.toLocaleDateString('pt-BR',{day:'numeric',month:'short'}))+' – '+b.toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
+  const evHtml=e=>{const h=Math.max((e.fim-e.ini)*PX,14),dur=Math.round(e.fim-e.ini),nome=e.tit.replace(/^Reunião: /,'');
+    const dica=`${fmt(e.ini)}–${fmt(e.fim)} · ${e.tit}${e.atraso?` · chegada prevista ${e.atraso} min depois`:''}`;
+    const corpo=e.k==='reuniao'?`<div><b>${fmt(e.ini)}</b> ${esc(nome)}${h>44&&e.loc?`<small>${esc(e.loc)}</small>`:''}</div>`
+      :`<span>${h>=24?(e.k==='almoco'?'Almoço':LBL[e.k])+' · ':''}${dur} min</span>`;
+    return `<div class="ev ev-${e.k}${h<22?' curto':''}${e.atraso?' atraso':''}" style="top:${(e.ini-i0)*PX}px;height:${h}px" title="${esc(dica)}"${e.id?` data-id="${e.id}"`:''}><span class="i">${ICO[e.k]}</span>${corpo}</div>`};
+  const horas=[];for(let m=i0+60;m<i1;m+=60)horas.push(m);
+  $('#wkGrid').innerHTML=`<div class="wk-g" style="grid-template-columns:48px repeat(7,minmax(128px,1fr))">
+    <div class="wk-h wk-c"></div>${dias.map(d=>`<div class="wk-h${d===hoje?' hoje':''}">${dt(d).toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}<b>${dt(d).getDate()}</b></div>`).join('')}
+    <div class="wk-ax" style="height:${H}px">${horas.map(m=>`<span style="top:${(m-i0)*PX}px">${m/60}h</span>`).join('')}</div>
+    ${dias.map((d,i)=>`<div class="wk-d${d===hoje?' hoje':''}" style="height:${H}px;--hh:${60*PX}px">${evs[i].map(evHtml).join('')}</div>`).join('')}</div>`;
+  // Rola até hoje (ou o próximo dia com reunião) e até o primeiro compromisso.
+  const g=$('#wkGrid'),cols=g.querySelectorAll('.wk-d');
+  let alvo=dias.findIndex((d,i)=>d>=hoje&&evs[i].length);if(alvo<0)alvo=Math.max(0,dias.indexOf(hoje));
+  g.scrollLeft=alvo>0?cols[alvo].offsetLeft-48:0;
+  const pri=all.length?Math.min(...all.map(e=>e.ini)):9*60;g.scrollTop=Math.max(0,(pri-i0)*PX-12);
+  const n=all.filter(e=>e.k==='reuniao').length,atr=all.filter(e=>e.atraso).length;
+  $('#wkNote').textContent=(n?`${n} reuni${n>1?'ões':'ão'} nesta semana. `:'Nenhuma reunião nesta semana. ')+(atr?`${atr} sem tempo de deslocamento suficiente (contorno laranja). `:'')+'Deslocamentos estimados pela distância a partir de casa. Para tempos do Google, use a Rota do dia.';
+}
+$('#agVista').onclick=e=>{const b=e.target.closest('button');if(!b)return;agVista=b.dataset.v;local.set('agenda_vista',agVista);renderAgenda()};
+$('#wkPrev').onclick=()=>{agSem=addDias(agSem,-7);renderSemana()};
+$('#wkNext').onclick=()=>{agSem=addDias(agSem,7);renderSemana()};
+$('#wkHoje').onclick=()=>{agSem=segunda(new Date());renderSemana()};
+$('#wkGrid').onclick=e=>{const ev=e.target.closest('.ev-reuniao');if(ev)openFicha(ev.dataset.id)};
 const quando=v=>new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 $('#agendaList').onclick=async e=>{
   const li=e.target.closest('[data-id]');if(!li)return;
@@ -811,7 +961,7 @@ $('#exportar').onclick=()=>{const a=document.createElement('a');a.href=URL.creat
 /* ---------- Navegação ---------- */
 $('#verAtual').textContent=VERSAO;$('#verNovidades').onclick=abrirNovidades;
 const R={busca:renderBusca,ranking:renderRanking,funil:renderFunil,agenda:renderAgenda,rota:renderRotaSel,config:renderCfg};
-function show(p){page=p;showPage(p);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));R[p]();scrollTo(0,0)}
+function show(p){page=p;document.body.classList.toggle('fit',p==='funil');showPage(p);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));R[p]();scrollTo(0,0)}
 function refresh(){R[page]()}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.p)};
 
