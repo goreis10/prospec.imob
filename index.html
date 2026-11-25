@@ -131,6 +131,29 @@ body.fit main{padding-bottom:12px}
 .ev-almoco{background:color-mix(in srgb,var(--green) 12%,var(--card));border-left:3px solid var(--green);color:var(--green)}
 .ev.atraso{outline:2px solid var(--orange);outline-offset:-2px}
 .ev.curto{align-items:center;padding-top:0;padding-bottom:0}
+/* Agenda: roteiro (um dia por linha numa régua de horas) */
+.rt-ctl{gap:10px;margin-bottom:6px}
+.rt{padding:0;overflow-x:auto}
+.rt-g{display:grid;grid-template-columns:150px minmax(560px,1fr);min-width:720px}
+.rt-sc{position:relative;height:30px;font-size:11px;color:var(--muted);margin-right:20px}
+.rt-sc span{position:absolute;bottom:6px;transform:translateX(-50%)}
+.rt-sc span:first-child{transform:none}.rt-sc span:last-child{transform:translateX(-100%)}
+@media (max-width:600px){#rtResumo{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.rt-g{grid-template-columns:108px minmax(560px,1fr);min-width:668px}.rt-l{padding:10px 8px 10px 12px}.rt-l b{font-size:13px}}
+.rt-l{position:sticky;left:0;z-index:2;background:var(--card);padding:12px 12px 12px 16px;border-top:1px solid var(--line);cursor:pointer}
+.rt-l b{display:block;font-size:14px}.rt-l small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.rt-l.hoje b{color:var(--accent)}
+.rt-l:hover b{text-decoration:underline}
+.rt-t{position:relative;border-top:1px solid var(--line);min-height:72px;margin-right:20px;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:calc(100% / var(--n)) 100%}
+.rt-s{position:absolute;top:50%;transform:translateY(-50%)}
+.rt-reu{height:44px;border-radius:10px;background:color-mix(in srgb,var(--accent) 14%,var(--card));border-left:3px solid var(--accent);padding:4px 6px;font-size:12px;line-height:1.3;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;z-index:1}
+.rt-reu:hover{background:color-mix(in srgb,var(--accent) 22%,var(--card))}
+.rt-reu small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.rt-reu.atraso{outline:2px solid var(--orange);outline-offset:-2px}
+.rt-mov{height:0;border-top:2px dashed var(--purple)}
+.rt-mov span{position:absolute;left:50%;top:-12px;transform:translateX(-50%);font-size:13px;line-height:1;background:var(--card);border-radius:50%;padding:2px}
+.rt-alm{height:26px;border-radius:13px;background:color-mix(in srgb,var(--green) 14%,var(--card));color:var(--green);display:grid;place-items:center;font-size:13px;overflow:hidden}
+.rt-casa{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:16px;line-height:1;z-index:2}
+.rt-gap{grid-column:1/-1;padding:5px 16px;font-size:12px;color:var(--muted);border-top:1px dashed var(--line);background:color-mix(in srgb,var(--bg) 60%,var(--card))}
 .ag .hr{font-variant-numeric:tabular-nums;font-weight:600;width:56px;flex:none}
 .ag-acts{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 .ag-acts .btn,.ag-edit .btn{font-size:14px;padding:7px 10px}
@@ -274,11 +297,18 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 <section id="p-agenda" class="page">
 <div class="ag-head"><div><h1>Reuniões marcadas.</h1>
 <p class="lead">Reuniões com data na ficha. Ícones: 🤝 reunião, 🚗 deslocamento, 🍽️ almoço, 🏠 volta.</p></div>
-<div class="seg" id="agVista"><button data-v="semana">Semana</button><button data-v="lista">Lista</button></div></div>
+<div class="seg" id="agVista"><button data-v="semana">Semana</button><button data-v="roteiro">Roteiro</button><button data-v="lista">Lista</button></div></div>
 <div id="agSemana">
 <div class="row wk-nav"><button class="icon" id="wkPrev" aria-label="Semana anterior">‹</button><button class="btn ghost" id="wkHoje">Hoje</button><button class="icon" id="wkNext" aria-label="Próxima semana">›</button><b id="wkTit"></b></div>
 <div class="panel wk" id="wkGrid"></div>
 <p class="note" id="wkNote"></p>
+</div>
+<div id="agRoteiro">
+<div class="row rt-ctl"><div class="seg" id="rtPer"><button data-v="prox">Próximas</button><button data-v="todas">Todas</button></div>
+<div class="seg" id="rtVaz"><button data-v="min">Minimizar dias vazios</button><button data-v="ocultar">Ocultar dias vazios</button></div></div>
+<div class="stats" id="rtResumo"></div>
+<div class="panel rt" id="rtGrid"></div>
+<p class="note">Toque numa reunião para abrir a ficha ou no dia para ver a semana. Deslocamentos estimados pela distância a partir de casa.</p>
 </div>
 <div id="agendaList"></div>
 </section>
@@ -361,6 +391,7 @@ const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuni
    Principal = nova fase do produto; secundária = recursos novos; correção = ajustes e consertos.
    A primeira da lista é a versão atual. Ao publicar, acrescente uma entrada no topo. */
 const NOVIDADES=[
+  {v:'1.7',data:'2026-11-25',itens:['Agenda: nova visão Roteiro, com todos os dias de visita numa régua de horas e o resumo de reuniões, km e tempo no trânsito.','Agenda: minimize ou oculte os dias sem reunião.','Toque num dia do roteiro para abrir a semana dele.']},
   {v:'1.6',data:'2026-11-25',itens:['Ranking: tabela em destaque, com filtros e ordem. Toque no título da coluna para ordenar.','Ranking: pesos e nuvem de avaliações ficam compactos, ao lado do título.','Funil: cabe na janela. Cada etapa rola sozinha.','Agenda: nova visão por semana, com os dias lado a lado e ícones para reuniões, deslocamentos e almoço.','Textos de ajuda viraram notas curtas abaixo dos títulos.']},
   {v:'1.5',data:'2026-11-25',itens:['Funil: filtre por nome, cidade, prioridade, nota e reunião.','Funil: ordene os cards por prioridade, nome, nota, avaliações, reunião mais próxima ou atualização recente.','O app lembra seus filtros neste aparelho.']},
   {v:'1.4',data:'2026-10-29',itens:['Fichas e novidades: feche pelo X no topo, sem rolar até o fim.','Agenda: ajuste o horário ou exclua a reunião direto na lista.','Rota do dia: puxe a agenda do dia. A rota respeita os horários marcados e avisa quando não dá tempo de chegar.']},
@@ -714,16 +745,54 @@ const addDias=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);retu
 const ICO={reuniao:'🤝',viagem:'🚗',deslocamento:'🚗',almoco:'🍽️',volta:'🏠'};
 function renderAgenda(){
   document.querySelectorAll('#agVista button').forEach(b=>b.classList.toggle('on',b.dataset.v===agVista));
-  $('#agSemana').hidden=agVista!=='semana';$('#agendaList').hidden=agVista!=='lista';
-  agVista==='semana'?renderSemana():renderLista();
+  $('#agSemana').hidden=agVista!=='semana';$('#agRoteiro').hidden=agVista!=='roteiro';$('#agendaList').hidden=agVista!=='lista';
+  ({semana:renderSemana,roteiro:renderRoteiro,lista:renderLista}[agVista]||renderSemana)();
 }
+/* Roteiro: todos os dias de visita, um por linha, na mesma régua de horas. */
+let rtPer=local.get('agenda_periodo','prox'),rtVaz=local.get('agenda_vazios','min');
+function renderRoteiro(){
+  document.querySelectorAll('#rtPer button').forEach(b=>b.classList.toggle('on',b.dataset.v===rtPer));
+  document.querySelectorAll('#rtVaz button').forEach(b=>b.classList.toggle('on',b.dataset.v===rtVaz));
+  const hoje=ymd(new Date());
+  let dias=[...new Set(leads.map(l=>l.reuniao.slice(0,10)).filter(Boolean))].sort();
+  if(rtPer==='prox')dias=dias.filter(d=>d>=hoje);
+  if(!dias.length){$('#rtResumo').innerHTML='';$('#rtGrid').innerHTML=`<p class="empty">${rtPer==='prox'?'Nenhuma reunião a partir de hoje. Toque em Todas para ver as anteriores.':'Nenhuma reunião marcada.'}</p>`;return}
+  const evs=Object.fromEntries(dias.map(d=>[d,eventosDia(d)])),all=Object.values(evs).flat();
+  let i0=Math.floor(Math.min(...all.map(e=>e.ini))/60)*60,i1=Math.ceil(Math.max(...all.map(e=>e.fim))/60)*60;
+  if(i1-i0<8*60)i1=i0+8*60;
+  const span=i1-i0,n=span/60,pc=m=>((m-i0)/span*100).toFixed(2)+'%',w=(a,b)=>((b-a)/span*100).toFixed(2)+'%',dt=d=>new Date(d+'T12:00');
+  const reus=all.filter(e=>e.k==='reuniao').length,kmT=Object.values(evs).reduce((s,e)=>s+e.km,0);
+  const movT=all.filter(e=>['viagem','deslocamento','volta'].includes(e.k)).reduce((s,e)=>s+e.fim-e.ini,0);
+  $('#rtResumo').innerHTML=`<div><b>${dias.length}</b><span>Dia${dias.length>1?'s':''} de visita</span></div><div><b>${reus}</b><span>Reuniões</span></div><div><b>${Math.round(kmT)} km</b><span>Estimados</span></div><div><b>${Math.floor(movT/60)}h${String(Math.round(movT%60)).padStart(2,'0')}</b><span>No trânsito</span></div>`;
+  const seg=e=>{const t=`${fmt(e.ini)}–${fmt(e.fim)} · ${e.tit}${e.atraso?` · chegada prevista ${e.atraso} min depois`:''}`,pos=`left:${pc(e.ini)};width:${w(e.ini,e.fim)}`;
+    if(e.k==='reuniao')return `<div class="rt-s rt-reu${e.atraso?' atraso':''}" style="${pos}" title="${esc(t)}" data-id="${e.id}">🤝 <b>${fmt(e.ini)}</b> ${esc(e.tit.replace(/^Reunião: /,''))}${e.loc?`<small>${esc(e.loc)}</small>`:''}</div>`;
+    if(e.k==='almoco')return `<div class="rt-s rt-alm" style="${pos}" title="${esc(t)}">🍽️</div>`;
+    return `<div class="rt-s rt-mov" style="${pos}" title="${esc(t)}"><span>🚗</span></div>`+
+      (e.k==='viagem'?`<span class="rt-casa" style="left:${pc(e.ini)}" title="Saída de casa às ${fmt(e.ini)}">🏠</span>`:e.k==='volta'?`<span class="rt-casa" style="left:${pc(e.fim)}" title="Chegada em casa às ${fmt(e.fim)}">🏠</span>`:'')};
+  const horas=[];for(let m=i0;m<=i1;m+=60)horas.push(m);
+  let html=`<div class="rt-g"><div class="rt-l" style="border-top:0;cursor:default"></div><div class="rt-sc">${horas.map(m=>`<span style="left:${pc(m)}">${m/60}h</span>`).join('')}</div>`,vazios=[];
+  const fecha=()=>{if(vazios.length&&rtVaz==='min'){const a=dt(vazios[0]),b=dt(vazios.at(-1)),f=x=>x.toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'').replace(' de ',' ');
+    html+=`<div class="rt-gap">${vazios.length} dia${vazios.length>1?'s':''} sem agenda · ${f(a)}${vazios.length>1?' – '+f(b):''}</div>`}vazios=[]};
+  for(let d=dias[0];d<=dias.at(-1);d=addDias(d,1)){
+    const ev=evs[d];if(!ev){vazios.push(d);continue}fecha();
+    const r=ev.filter(e=>e.k==='reuniao').length,ini=Math.min(...ev.map(e=>e.ini)),fim=Math.max(...ev.map(e=>e.fim));
+    html+=`<div class="rt-l${d===hoje?' hoje':''}" data-dia="${d}"><b>${d===hoje?'Hoje':dt(d).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'')}</b><small>${r} reuni${r>1?'ões':'ão'}${ev.km?` · ${Math.round(ev.km)} km`:''}</small><small>${fmt(ini)} – ${fmt(fim)}</small></div>
+      <div class="rt-t" style="--n:${n}">${ev.map(seg).join('')}</div>`}
+  fecha();
+  $('#rtGrid').innerHTML=html+'</div>';
+}
+$('#rtPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;rtPer=b.dataset.v;local.set('agenda_periodo',rtPer);renderRoteiro()};
+$('#rtVaz').onclick=e=>{const b=e.target.closest('button');if(!b)return;rtVaz=b.dataset.v;local.set('agenda_vazios',rtVaz);renderRoteiro()};
+$('#rtGrid').onclick=e=>{const ev=e.target.closest('.rt-reu');if(ev){openFicha(ev.dataset.id);return}
+  const l=e.target.closest('.rt-l[data-dia]');if(l){agSem=segunda(new Date(l.dataset.dia+'T12:00'));agVista='semana';local.set('agenda_vista',agVista);renderAgenda()}};
 function eventosDia(d){
   const ls=leads.filter(l=>l.reuniao.startsWith(d)).sort((a,b)=>a.reuniao.localeCompare(b.reuniao));if(!ls.length)return[];
   const com=ls.filter(l=>l.lat!=null),home={lat:+cfg.lat,lng:+cfg.lng};let ev=[];
-  if(com.length){const pts=[home,...com,home],seg=[];for(let i=1;i<pts.length;i++)seg.push(mins(pts[i-1],pts[i]));
+  let kmDia=0;
+  if(com.length){const pts=[home,...com,home],seg=[];for(let i=1;i<pts.length;i++){seg.push(mins(pts[i-1],pts[i]));kmDia+=km(pts[i-1],pts[i])}
     ev=buildAgenda({ord:com,seg,km:0,fixos:Object.fromEntries(com.map(l=>[l.id,toMin(l.reuniao.slice(11,16))]))}).ev}
   ls.filter(l=>l.lat==null).forEach(l=>{const t=toMin(l.reuniao.slice(11,16));ev.push({k:'reuniao',ini:t,fim:t+(+cfg.dur),tit:'Reunião: '+l.nome,loc:l.endereco,id:l.id})});
-  return ev;
+  ev.km=kmDia;return ev;
 }
 function renderSemana(){
   const hoje=ymd(new Date()),comReu=new Set(leads.map(l=>l.reuniao.slice(0,10)).filter(Boolean));
