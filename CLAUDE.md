@@ -6,6 +6,7 @@ Contexto para o Claude Code continuar este projeto. Responda sempre em portuguê
 App web para prospecção ativa de imobiliárias por cidade, usado pelo Gabriel (desenvolvimento de negócios em loteamentos, Smart Realty, base em São Paulo). Fluxo: buscar imobiliárias no Google Maps → ranking → funil de contato → agenda → rota do dia otimizada (saindo de casa e voltando) → calendário.
 
 Documentos no repositório: `README.md` (escopo e regras), `PASSO-A-PASSO.md` (setup), `prospeccao-imobiliaria-prd-specs.html` (PRD + SPECS completo, com botão de identidade MAIZ/Original).
+`docs/painel-de-novidades.md`: padrão reutilizável de versões e painel de Novidades, para copiar em outros projetos.
 
 ## Infraestrutura
 - **Repositório:** github.com/goreis10/prospec.imob (branch `main`). Todo push na `main` publica no Netlify.
