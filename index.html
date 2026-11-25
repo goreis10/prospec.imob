@@ -72,6 +72,11 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
 dialog{position:relative}
 .dlg-x{position:absolute;top:14px;right:14px;z-index:2;width:34px;height:34px;border-radius:50%;border:0;background:var(--bg);color:var(--muted);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .dlg-x:hover{color:var(--text)}
+.fbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;padding:14px}
+.fbar select,.fbar input{font-size:15px;padding:9px 12px}
+.fbar #fBusca{min-width:200px}
+@media (max-width:600px){.fbar select{flex:1 1 calc(50% - 10px);font-size:14px}.fbar #fBusca{flex:1 1 100%}}
+.card .sub{font-size:12px;color:var(--muted);margin-top:4px}
 .ag{flex-wrap:wrap;cursor:pointer}
 .ag .hr{font-variant-numeric:tabular-nums;font-weight:600;width:56px;flex:none}
 .ag-acts{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
@@ -190,6 +195,16 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 <section id="p-funil" class="page">
 <h1>Funil de contato.</h1>
 <p class="lead">Arraste o card para outra coluna para mudar o estágio. No celular, segure o card antes de arrastar. Toque no card para abrir a ficha.</p>
+<div class="panel fbar" id="fbar">
+<input id="fBusca" type="search" class="grow" placeholder="Buscar por nome ou endereço" aria-label="Buscar">
+<select id="fCidade" aria-label="Cidade"></select>
+<select id="fPrio" aria-label="Prioridade mínima"><option value="0">Prioridade</option><option value="40">Prioridade 40+</option><option value="60">Prioridade 60+</option><option value="80">Prioridade 80+</option></select>
+<select id="fNota" aria-label="Nota mínima"><option value="0">Nota</option><option value="4">Nota 4,0+</option><option value="4.5">Nota 4,5+</option></select>
+<select id="fReu" aria-label="Reunião"><option value="">Reunião</option><option value="com">Com reunião</option><option value="sem">Sem reunião</option></select>
+<select id="fOrdem" aria-label="Ordenar"><option value="score">Ordenar: prioridade</option><option value="nome">Ordenar: nome (A–Z)</option><option value="nota">Ordenar: nota</option><option value="avaliacoes">Ordenar: nº de avaliações</option><option value="reuniao">Ordenar: reunião mais próxima</option><option value="recente">Ordenar: atualizado recentemente</option></select>
+<button class="btn ghost" id="fLimpa" hidden>Limpar filtros</button>
+<span class="meta" id="fConta"></span>
+</div>
 <div class="board" id="board"></div>
 </section>
 
@@ -277,6 +292,7 @@ const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuni
    Principal = nova fase do produto; secundária = recursos novos; correção = ajustes e consertos.
    A primeira da lista é a versão atual. Ao publicar, acrescente uma entrada no topo. */
 const NOVIDADES=[
+  {v:'1.5',data:'2026-11-25',itens:['Funil: filtre por nome, cidade, prioridade, nota e reunião.','Funil: ordene os cards por prioridade, nome, nota, avaliações, reunião mais próxima ou atualização recente.','O app lembra seus filtros neste aparelho.']},
   {v:'1.4',data:'2026-10-29',itens:['Fichas e novidades: feche pelo X no topo, sem rolar até o fim.','Agenda: ajuste o horário ou exclua a reunião direto na lista.','Rota do dia: puxe a agenda do dia. A rota respeita os horários marcados e avisa quando não dá tempo de chegar.']},
   {v:'1.3',data:'2026-10-29',itens:['Número de versão e novidades em Configurações → Sobre.','Depois de cada atualização, o app mostra o que mudou.']},
   {v:'1.2.1',data:'2026-10-29',itens:['Ícone de lupa na aba do navegador.']},
@@ -393,9 +409,9 @@ function showPage(id){document.querySelectorAll('.page').forEach(s=>s.classList.
 
 /* ---------- Dados ---------- */
 async function loadLeads(){
-  const {data,error}=await sb.from('leads').select('id,estagio,score,notas,reuniao_em,imobiliaria_id,imobiliarias(nome,cidade,uf,endereco,lat,lng,telefone,site,nota,avaliacoes,comentarios,comentarios_em)').order('score',{ascending:false});
+  const {data,error}=await sb.from('leads').select('id,estagio,score,notas,reuniao_em,atualizado_em,imobiliaria_id,imobiliarias(nome,cidade,uf,endereco,lat,lng,telefone,site,nota,avaliacoes,comentarios,comentarios_em)').order('score',{ascending:false});
   if(error)throw error;
-  leads=data.map(r=>{const i=r.imobiliarias||{};return{id:r.id,imobId:r.imobiliaria_id,score:r.score,estagio:r.estagio,notas:r.notas||'',reuniao:toLocalInput(r.reuniao_em),
+  leads=data.map(r=>{const i=r.imobiliarias||{};return{id:r.id,atualizado:r.atualizado_em||'',imobId:r.imobiliaria_id,score:r.score,estagio:r.estagio,notas:r.notas||'',reuniao:toLocalInput(r.reuniao_em),
     nome:i.nome,cidade:i.cidade||'',uf:i.uf||'',endereco:i.endereco||'',lat:i.lat,lng:i.lng,telefone:i.telefone||'',site:i.site||'',nota:i.nota,avaliacoes:i.avaliacoes||0,comentarios:i.comentarios||[],comentariosEm:i.comentarios_em||null}});
 }
 const cities=()=>[...new Set(leads.map(l=>l.cidade))].filter(Boolean).sort();
@@ -509,11 +525,36 @@ $('#rvBuscar').onclick=async()=>{
   finally{b.disabled=false;b.textContent='Buscar avaliações no Google';if(page==='ranking')renderRanking()}};
 
 /* ---------- Funil ---------- */
-function renderFunil(){
-  $('#board').innerHTML=ST.map(([k,lab])=>{const it=leads.filter(l=>l.estagio===k);
-    return `<div class="col" data-k="${k}"><h3>${lab}<span>${it.length}</span></h3>${it.map(l=>`<div class="card" data-id="${l.id}"><div class="name">${esc(l.nome)}</div><div class="meta">${esc(l.cidade)} · <span class="star">★</span> ${nota(l.nota)}</div><select data-id="${l.id}" aria-label="Estágio">${ST.map(([x,xl])=>`<option value="${x}" ${x===k?'selected':''}>${xl}</option>`).join('')}</select></div>`).join('')}</div>`}).join('');
+/* Filtros e ordem do funil (lembrados neste aparelho) */
+const FF_DEF={busca:'',cidade:'',prio:'0',nota:'0',reu:'',ordem:'score'};
+let ff={...FF_DEF};try{ff={...FF_DEF,...JSON.parse(local.get('funil_filtros','{}'))}}catch(e){}
+const FF_IDS={fBusca:'busca',fCidade:'cidade',fPrio:'prio',fNota:'nota',fReu:'reu',fOrdem:'ordem'};
+const ORDEM={
+  score:(a,b)=>b.score-a.score,
+  nome:(a,b)=>a.nome.localeCompare(b.nome,'pt-BR'),
+  nota:(a,b)=>(b.nota??-1)-(a.nota??-1)||b.avaliacoes-a.avaliacoes,
+  avaliacoes:(a,b)=>b.avaliacoes-a.avaliacoes,
+  reuniao:(a,b)=>(a.reuniao||'9999').localeCompare(b.reuniao||'9999'),
+  recente:(a,b)=>b.atualizado.localeCompare(a.atualizado)};
+function filtrarFunil(){
+  const q=norm(ff.busca.trim());
+  return leads.filter(l=>(!q||norm(l.nome+' '+l.endereco).includes(q))&&(!ff.cidade||l.cidade===ff.cidade)
+    &&l.score>=+ff.prio&&(+ff.nota===0||(l.nota??0)>=+ff.nota)&&(!ff.reu||(ff.reu==='com')===!!l.reuniao)).sort(ORDEM[ff.ordem]||ORDEM.score);
 }
-$('#board').onclick=e=>{if(e.target.tagName==='SELECT')return;const c=e.target.closest('.card');if(c)openFicha(c.dataset.id)};
+function renderFunil(){
+  const cs=cities();if(ff.cidade&&!cs.includes(ff.cidade))ff.cidade='';
+  $('#fCidade').innerHTML='<option value="">Cidades</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('');
+  Object.entries(FF_IDS).forEach(([id,k])=>{if($('#'+id).value!==ff[k])$('#'+id).value=ff[k]});
+  const list=filtrarFunil(),ativo=Object.keys(FF_DEF).some(k=>k!=='ordem'&&ff[k]!==FF_DEF[k]);
+  $('#fLimpa').hidden=!ativo;$('#fConta').textContent=ativo?`${list.length} de ${leads.length} leads`:`${leads.length} lead${leads.length===1?'':'s'}`;
+  const sub=l=>ff.ordem==='reuniao'&&l.reuniao?`<div class="sub">Reunião ${new Date(l.reuniao).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</div>`
+    :ff.ordem==='avaliacoes'?`<div class="sub">${l.avaliacoes} avaliações</div>`:ff.ordem==='recente'&&l.atualizado?`<div class="sub">Atualizado ${new Date(l.atualizado).toLocaleDateString('pt-BR')}</div>`:'';
+  $('#board').innerHTML=ST.map(([k,lab])=>{const it=list.filter(l=>l.estagio===k);
+    return `<div class="col" data-k="${k}"><h3>${lab}<span>${it.length}</span></h3>${it.map(l=>`<div class="card" data-id="${l.id}"><div class="name">${esc(l.nome)}</div><div class="meta">${esc(l.cidade)} · <span class="star">★</span> ${nota(l.nota)} · prioridade ${l.score}</div>${sub(l)}<select data-id="${l.id}" aria-label="Estágio">${ST.map(([x,xl])=>`<option value="${x}" ${x===k?'selected':''}>${xl}</option>`).join('')}</select></div>`).join('')}</div>`}).join('');
+}
+function ffEdit(){Object.entries(FF_IDS).forEach(([id,k])=>ff[k]=$('#'+id).value);local.set('funil_filtros',JSON.stringify(ff));renderFunil()}
+Object.keys(FF_IDS).forEach(id=>$('#'+id)[id==='fBusca'?'oninput':'onchange']=ffEdit);
+$('#fLimpa').onclick=()=>{ff={...FF_DEF,ordem:ff.ordem};local.set('funil_filtros',JSON.stringify(ff));renderFunil()};
 async function setStage(id,k){const l=leads.find(x=>x.id===id);if(!l||!k||l.estagio===k)return;const old=l.estagio;l.estagio=k;renderFunil();
   try{await updLead(l.id,{estagio:k})}catch(err){l.estagio=old;renderFunil();fail(err,'Não salvou')}}
 $('#board').onchange=e=>setStage(e.target.dataset.id,e.target.value);
