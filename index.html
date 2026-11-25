@@ -13,16 +13,26 @@
 <style>
 :root{--gut:clamp(16px,3vw,48px);--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--accent:#0071e3;--soft:#e8f2fd;--green:#248a3d;--orange:#c93400;--purple:#8944ab;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;color-scheme:light}
 [data-theme="maiz"]{--accent:#EA5B0C;--soft:#fdeee5;--text:#181B1C;--muted:#575756;--line:#E7E6E6;--font:"Inter","Helvetica Neue",Arial,sans-serif}
+/* Modo escuro: segue o sistema, a menos que a pessoa escolha no botão do cabeçalho (data-mode). */
 @media (prefers-color-scheme:dark){
-:root{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--muted:#98989d;--line:#38383a;--accent:#2997ff;--soft:#0b2a4a;--green:#30d158;--orange:#ff9f0a;--purple:#bf5af2;color-scheme:dark}
-[data-theme="maiz"]{--accent:#ff7a2f;--soft:#3a1d0c;--text:#f5f5f7;--muted:#a3a3a2;--line:#3a3a3a}}
+:root:not([data-mode="light"]){--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--muted:#98989d;--line:#38383a;--accent:#2997ff;--soft:#0b2a4a;--green:#30d158;--orange:#ff9f0a;--purple:#bf5af2;color-scheme:dark}
+:root:not([data-mode="light"])[data-theme="maiz"]{--accent:#ff7a2f;--soft:#3a1d0c;--text:#f5f5f7;--muted:#a3a3a2;--line:#3a3a3a}}
+:root[data-mode="dark"]{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--muted:#98989d;--line:#38383a;--accent:#2997ff;--soft:#0b2a4a;--green:#30d158;--orange:#ff9f0a;--purple:#bf5af2;color-scheme:dark}
+:root[data-mode="dark"][data-theme="maiz"]{--accent:#ff7a2f;--soft:#3a1d0c;--text:#f5f5f7;--muted:#a3a3a2;--line:#3a3a3a}
+.modo{margin-left:auto;flex:none;position:relative;width:52px;height:28px;border-radius:14px;border:0;padding:0;cursor:pointer;background:#e9e9eb;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);transition:background .25s}
+.modo i{position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);display:grid;place-items:center;transition:transform .25s,background .25s}
+.modo svg{width:15px;height:15px}
+.modo .lua{display:none}
+.modo[aria-checked="true"]{background:#3a3a3c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.modo[aria-checked="true"] i{transform:translateX(24px);background:#1c1c1e}
+.modo[aria-checked="true"] .sol{display:none}.modo[aria-checked="true"] .lua{display:block}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--text);font:17px/1.47 var(--font);-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0px)}
 header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
 .bar{display:flex;align-items:center;gap:24px;padding:0 var(--gut);height:52px}
 .brand{font-weight:600;font-size:17px;white-space:nowrap}
-nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
 nav::-webkit-scrollbar{display:none}
 nav button{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;padding:6px 12px;border-radius:980px;cursor:pointer;white-space:nowrap}
 nav button.on{color:var(--text);background:var(--card)}
@@ -217,7 +227,11 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 <header><div class="bar"><div class="brand">Prospecção</div>
 <nav id="nav" hidden>
 <button data-p="busca" class="on">Busca</button><button data-p="ranking">Ranking</button><button data-p="funil">Funil</button><button data-p="agenda">Agenda</button><button data-p="rota">Rota do dia</button><button data-p="config">Configurações</button>
-</nav></div></header>
+</nav>
+<button class="modo" id="modo" role="switch" aria-checked="false" aria-label="Modo escuro" title="Alternar modo claro e escuro"><i>
+<svg class="sol" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+<svg class="lua" viewBox="0 0 24 24"><path fill="#f5f5f7" d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8z"/></svg></i></button>
+</div></header>
 
 <main>
 <section id="p-login" class="page">
@@ -391,6 +405,7 @@ const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuni
    Principal = nova fase do produto; secundária = recursos novos; correção = ajustes e consertos.
    A primeira da lista é a versão atual. Ao publicar, acrescente uma entrada no topo. */
 const NOVIDADES=[
+  {v:'1.8',data:'2026-11-25',itens:['Botão no cabeçalho para alternar entre modo claro e escuro. Sem escolha, o app segue o sistema.']},
   {v:'1.7',data:'2026-11-25',itens:['Agenda: nova visão Roteiro, com todos os dias de visita numa régua de horas e o resumo de reuniões, km e tempo no trânsito.','Agenda: minimize ou oculte os dias sem reunião.','Toque num dia do roteiro para abrir a semana dele.']},
   {v:'1.6',data:'2026-11-25',itens:['Ranking: tabela em destaque, com filtros e ordem. Toque no título da coluna para ordenar.','Ranking: pesos e nuvem de avaliações ficam compactos, ao lado do título.','Funil: cabe na janela. Cada etapa rola sozinha.','Agenda: nova visão por semana, com os dias lado a lado e ícones para reuniões, deslocamentos e almoço.','Textos de ajuda viraram notas curtas abaixo dos títulos.']},
   {v:'1.5',data:'2026-11-25',itens:['Funil: filtre por nome, cidade, prioridade, nota e reunião.','Funil: ordene os cards por prioridade, nome, nota, avaliações, reunião mais próxima ou atualização recente.','O app lembra seus filtros neste aparelho.']},
@@ -474,6 +489,14 @@ $('#dlgX').onclick=()=>$('#dlg').close();
 /* ---------- Tema ---------- */
 function setTema(t){document.documentElement.dataset.theme=t;local.set('tema',t);document.querySelectorAll('#temaSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
 setTema(local.get('tema','original'));
+// Modo claro/escuro: sem escolha salva, segue o sistema.
+const mqEscuro=matchMedia('(prefers-color-scheme: dark)');
+function aplicarModo(){const m=local.get('modo',null),escuro=m?m==='dark':mqEscuro.matches;
+  if(m)document.documentElement.dataset.mode=m;else delete document.documentElement.dataset.mode;
+  $('#modo').setAttribute('aria-checked',String(escuro))}
+$('#modo').onclick=()=>{local.set('modo',$('#modo').getAttribute('aria-checked')==='true'?'light':'dark');aplicarModo()};
+mqEscuro.addEventListener?.('change',aplicarModo);
+aplicarModo();
 $('#temaSeg').onclick=e=>{const b=e.target.closest('button');if(b)setTema(b.dataset.t)};
 
 /* ---------- Login ---------- */
