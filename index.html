@@ -87,6 +87,14 @@ dialog{position:relative}
 .fbar #fBusca{min-width:200px}
 @media (max-width:600px){.fbar select{flex:1 1 calc(50% - 10px);font-size:14px}.fbar #fBusca{flex:1 1 100%}}
 .card .sub{font-size:12px;color:var(--muted);margin-top:4px}
+.ct-list{list-style:none;margin:0 0 8px;padding:0}
+.ct-list li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ct-list li:last-child{border-bottom:0}
+.ct-list a{color:var(--accent);text-decoration:none;font-size:14px}
+.ct-list .ct-wa{color:#fff;background:#25d366;border-radius:980px;padding:4px 12px;font-weight:500}
+.ct-list .btn{font-size:14px;padding:4px 6px}
+.ct-form{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:8px}
+@media (max-width:600px){.ct-form{grid-template-columns:1fr 1fr}.ct-form #ctNome{grid-column:1/-1}}
 .ag{flex-wrap:wrap;cursor:pointer}
 /* Ranking: cabeçalho compacto */
 .rk-head{display:grid;grid-template-columns:minmax(240px,1fr) minmax(260px,1fr) minmax(300px,1.3fr);gap:14px;align-items:start;margin-bottom:14px}
@@ -405,6 +413,7 @@ const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuni
    Principal = nova fase do produto; secundária = recursos novos; correção = ajustes e consertos.
    A primeira da lista é a versão atual. Ao publicar, acrescente uma entrada no topo. */
 const NOVIDADES=[
+  {v:'1.10',data:'2026-11-26',itens:['Ficha: cadastre os contatos de cada imobiliária com nome, cargo e telefone.','Cada contato tem botões para chamar no WhatsApp e ligar.','Funil: o card mostra o contato principal.','Funil: tocar no card volta a abrir a ficha.']},
   {v:'1.9',data:'2026-11-26',itens:['Novo estágio no funil: Não atende o produto MOSAICO.']},
   {v:'1.8',data:'2026-11-25',itens:['Botão no cabeçalho para alternar entre modo claro e escuro. Sem escolha, o app segue o sistema.']},
   {v:'1.7',data:'2026-11-25',itens:['Agenda: nova visão Roteiro, com todos os dias de visita numa régua de horas e o resumo de reuniões, km e tempo no trânsito.','Agenda: minimize ou oculte os dias sem reunião.','Toque num dia do roteiro para abrir a semana dele.']},
@@ -533,10 +542,14 @@ async function boot(session){
 function showPage(id){document.querySelectorAll('.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+id))}
 
 /* ---------- Dados ---------- */
+let semContatos=false;
 async function loadLeads(){
-  const {data,error}=await sb.from('leads').select('id,estagio,score,notas,reuniao_em,atualizado_em,imobiliaria_id,imobiliarias(nome,cidade,uf,endereco,lat,lng,telefone,site,nota,avaliacoes,comentarios,comentarios_em)').order('score',{ascending:false});
+  const cols=c=>`id,estagio,score,notas,reuniao_em,atualizado_em,imobiliaria_id,${c}imobiliarias(nome,cidade,uf,endereco,lat,lng,telefone,site,nota,avaliacoes,comentarios,comentarios_em)`;
+  let {data,error}=await sb.from('leads').select(cols(semContatos?'':'contatos,')).order('score',{ascending:false});
+  // Banco ainda sem a coluna contatos (migração contatos_lead não aplicada): carrega sem ela.
+  if(error&&!semContatos&&/contatos/.test(error.message||'')){semContatos=true;({data,error}=await sb.from('leads').select(cols('')).order('score',{ascending:false}))}
   if(error)throw error;
-  leads=data.map(r=>{const i=r.imobiliarias||{};return{id:r.id,atualizado:r.atualizado_em||'',imobId:r.imobiliaria_id,score:r.score,estagio:r.estagio,notas:r.notas||'',reuniao:toLocalInput(r.reuniao_em),
+  leads=data.map(r=>{const i=r.imobiliarias||{};return{id:r.id,contatos:Array.isArray(r.contatos)?r.contatos:[],atualizado:r.atualizado_em||'',imobId:r.imobiliaria_id,score:r.score,estagio:r.estagio,notas:r.notas||'',reuniao:toLocalInput(r.reuniao_em),
     nome:i.nome,cidade:i.cidade||'',uf:i.uf||'',endereco:i.endereco||'',lat:i.lat,lng:i.lng,telefone:i.telefone||'',site:i.site||'',nota:i.nota,avaliacoes:i.avaliacoes||0,comentarios:i.comentarios||[],comentariosEm:i.comentarios_em||null}});
 }
 const cities=()=>[...new Set(leads.map(l=>l.cidade))].filter(Boolean).sort();
@@ -548,6 +561,9 @@ async function buscarAvaliacoes(ids){
   toast(d.limite?'O Google atingiu o limite do dia. Tente amanhã.':n?n+' imobiliária'+(n>1?'s':'')+' com avaliações atualizadas':'Nenhuma avaliação nova'+(d.erro?': '+d.erro:''));
   return d;
 }
+const soDig=t=>String(t||'').replace(/\D/g,'');
+const fmtTel=t=>{const d=soDig(t);return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:String(t||'')};
+const waLink=t=>{const d=soDig(t);return d.length<10?'':'https://wa.me/'+(d.length<=11?'55'+d:d)};
 async function updLead(id,patch){const {error}=await sb.from('leads').update(patch).eq('id',id);if(error)throw error}
 
 /* ---------- Busca ---------- */
@@ -696,7 +712,7 @@ function renderFunil(){
   const sub=l=>ff.ordem==='reuniao'&&l.reuniao?`<div class="sub">Reunião ${new Date(l.reuniao).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</div>`
     :ff.ordem==='avaliacoes'?`<div class="sub">${l.avaliacoes} avaliações</div>`:ff.ordem==='recente'&&l.atualizado?`<div class="sub">Atualizado ${new Date(l.atualizado).toLocaleDateString('pt-BR')}</div>`:'';
   $('#board').innerHTML=ST.map(([k,lab])=>{const it=list.filter(l=>l.estagio===k);
-    return `<div class="col" data-k="${k}"><h3>${lab}<span>${it.length}</span></h3><div class="col-list">${it.map(l=>`<div class="card" data-id="${l.id}"><div class="name">${esc(l.nome)}</div><div class="meta">${esc(l.cidade)} · <span class="star">★</span> ${nota(l.nota)} · prioridade ${l.score}</div>${sub(l)}<select data-id="${l.id}" aria-label="Estágio">${ST.map(([x,xl])=>`<option value="${x}" ${x===k?'selected':''}>${xl}</option>`).join('')}</select></div>`).join('')}</div></div>`}).join('');
+    return `<div class="col" data-k="${k}"><h3>${lab}<span>${it.length}</span></h3><div class="col-list">${it.map(l=>`<div class="card" data-id="${l.id}"><div class="name">${esc(l.nome)}</div><div class="meta">${esc(l.cidade)} · <span class="star">★</span> ${nota(l.nota)} · prioridade ${l.score}</div>${l.contatos?.length?`<div class="sub">👤 ${esc(l.contatos[0].nome||fmtTel(l.contatos[0].telefone))}${l.contatos[0].cargo?' · '+esc(l.contatos[0].cargo):''}${l.contatos.length>1?` +${l.contatos.length-1}`:''}</div>`:''}${sub(l)}<select data-id="${l.id}" aria-label="Estágio">${ST.map(([x,xl])=>`<option value="${x}" ${x===k?'selected':''}>${xl}</option>`).join('')}</select></div>`).join('')}</div></div>`}).join('');
   fitBoard();
 }
 // O funil ocupa a altura da janela; cada etapa rola por conta própria.
@@ -709,6 +725,7 @@ $('#fLimpa').onclick=()=>{ff={...FF_DEF,ordem:ff.ordem};local.set('funil_filtros
 async function setStage(id,k){const l=leads.find(x=>x.id===id);if(!l||!k||l.estagio===k)return;const old=l.estagio;l.estagio=k;renderFunil();
   try{await updLead(l.id,{estagio:k})}catch(err){l.estagio=old;renderFunil();fail(err,'Não salvou')}}
 $('#board').onchange=e=>setStage(e.target.dataset.id,e.target.value);
+$('#board').onclick=e=>{if(e.target.closest('select'))return;const c=e.target.closest('.card');if(c)openFicha(c.dataset.id)};
 let edgeT=null;
 const clearOver=()=>document.querySelectorAll('.col.over').forEach(c=>c.classList.remove('over'));
 const markOver=(x,y)=>{clearOver();document.elementFromPoint(x,y)?.closest('#board .col')?.classList.add('over')};
@@ -730,6 +747,8 @@ async function openFicha(id){
   <div class="meta"><span class="star">★</span> ${nota(l.nota)} (${l.avaliacoes} avaliações) · prioridade ${l.score}</div>
   <p>${esc(l.endereco)}<br>${esc(l.telefone||'Sem telefone no Google')}</p>
   <div class="links">${tel?`<a href="https://wa.me/55${tel}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:${tel}">Ligar</a>`:''}<a href="${gm}" target="_blank" rel="noopener">Ver no mapa</a>${l.site?`<a href="${esc(l.site)}" target="_blank" rel="noopener">Site</a>`:''}</div>
+  <div class="field"><label>Contatos</label><ul class="ct-list" id="ctList"></ul>
+  ${me.papel==='leitor'?'':semContatos?'<p class="note">Para salvar contatos, rode a migração <code>contatos_lead</code> no Supabase.</p>':`<div class="ct-form"><input id="ctNome" placeholder="Nome" aria-label="Nome do contato"><input id="ctCargo" placeholder="Cargo" aria-label="Cargo"><input id="ctTel" type="tel" inputmode="tel" placeholder="Telefone" aria-label="Telefone com DDD"><button class="btn ghost" id="ctAdd">Adicionar</button></div>`}</div>
   ${(l.comentarios||[]).filter(c=>typeof c==='string'||c.texto||c.text).map(c=>typeof c==='string'?`<p class="quote">${esc(c)}</p>`:`<p class="quote">${esc(c.texto||c.text)}<br><span style="font-size:13px">${c.nota!=null?'<span class="star">★</span> '+c.nota+' · ':''}${esc(c.autor||'')}${c.quando?' · '+esc(c.quando):''}</span></p>`).join('')}
   ${!l.comentariosEm&&me.papel!=='leitor'?'<button class="btn ghost" id="fRv">Buscar avaliações do Google</button>':''}
   <div class="field"><label>Estágio</label><select id="fEst">${ST.map(([x,xl])=>`<option value="${x}" ${x===l.estagio?'selected':''}>${xl}</option>`).join('')}</select></div>
@@ -742,6 +761,27 @@ async function openFicha(id){
     const {error}=await sb.from('interacoes').insert({lead_id:id,org_id:me.org_id,autor_id:me.id,canal:$('#fCanal').value,texto:t});
     if(error)return fail(error,'Não registrou');openFicha(id)};
   $('#fClose').onclick=()=>$('#dlg').close();
+  // Contatos: salvos na hora, sem perder o que já foi digitado no resto da ficha.
+  let ctEd=-1;
+  const renderCts=()=>{const cs=l.contatos||[],pode=me.papel!=='leitor'&&!semContatos;
+    $('#ctList').innerHTML=cs.length?cs.map((c,i)=>{const wa=waLink(c.telefone),d=soDig(c.telefone);
+      return `<li><div class="grow" style="min-width:0"><div class="name">${esc(c.nome||'Sem nome')}</div><div class="meta">${esc(c.cargo||'')}${c.cargo&&c.telefone?' · ':''}${esc(fmtTel(c.telefone))}</div></div>
+      ${wa?`<a class="ct-wa" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}${d?`<a href="tel:${d}">Ligar</a>`:''}
+      ${pode?`<button class="btn ghost" data-ct-ed="${i}">Editar</button><button class="icon" data-ct-del="${i}" aria-label="Remover ${esc(c.nome||'contato')}">×</button>`:''}</li>`}).join('')
+      :'<li class="meta">Nenhum contato ainda.</li>'};
+  const salvarCts=async(cs,msg)=>{try{await updLead(id,{contatos:cs});l.contatos=cs;ctEd=-1;renderCts();toast(msg)}catch(e){fail(e,'Não salvou o contato')}};
+  renderCts();
+  if($('#ctAdd')){
+    $('#ctAdd').onclick=async()=>{const c={nome:$('#ctNome').value.trim(),cargo:$('#ctCargo').value.trim(),telefone:$('#ctTel').value.trim()};
+      if(!c.nome&&!c.telefone){toast('Digite o nome ou o telefone');return}
+      const cs=[...(l.contatos||[])];if(ctEd>=0)cs[ctEd]=c;else cs.push(c);
+      const ed=ctEd>=0;await salvarCts(cs,ed?'Contato atualizado':'Contato adicionado');
+      ['#ctNome','#ctCargo','#ctTel'].forEach(x=>$(x).value='');$('#ctAdd').textContent='Adicionar'};
+    $('#ctList').onclick=async e=>{const ed=e.target.closest('[data-ct-ed]'),del=e.target.closest('[data-ct-del]');
+      if(ed){ctEd=+ed.dataset.ctEd;const c=l.contatos[ctEd];$('#ctNome').value=c.nome||'';$('#ctCargo').value=c.cargo||'';$('#ctTel').value=c.telefone||'';$('#ctAdd').textContent='Salvar contato';$('#ctNome').focus()}
+      if(del){const i=+del.dataset.ctDel,c=l.contatos[i];if(!confirm('Remover o contato '+(c.nome||c.telefone)+'?'))return;
+        await salvarCts(l.contatos.filter((_,j)=>j!==i),'Contato removido');['#ctNome','#ctCargo','#ctTel'].forEach(x=>$(x).value='');$('#ctAdd').textContent='Adicionar'}};
+  }
   if($('#fRv'))$('#fRv').onclick=async()=>{$('#fRv').disabled=true;$('#fRv').textContent='Buscando…';
     try{await buscarAvaliacoes([l.imobId])}catch(e){fail(e,'Não buscou')}openFicha(id)};
   if($('#fDel'))$('#fDel').onclick=async()=>{if(!confirm('Remover '+l.nome+'?'))return;const {error}=await sb.from('leads').delete().eq('id',id);if(error)return fail(error,'Não removeu');await loadLeads();$('#dlg').close();refresh()};
