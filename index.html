@@ -433,7 +433,8 @@ const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuni
    Principal = nova fase do produto; secundária = recursos novos; correção = ajustes e consertos.
    A primeira da lista é a versão atual. Ao publicar, acrescente uma entrada no topo. */
 const NOVIDADES=[
-  {v:'1.11',data:'2026-11-27',itens:['Ficha: próximo passo com tipo, data, contato e observação. O card do funil mostra o passo, em laranja quando atrasado.','Funil: faixa de retornos atrasados e de hoje, e filtro por próximo passo.','Ficha: registre o resultado da ligação com um toque. O app grava no histórico e sugere o próximo passo.','Indicação: busque a imobiliária indicada no Google ou cadastre à mão. Ela entra no funil com o selo Indicação.','Funil: a nota explica a diferença entre Contatado e Respondeu.']},
+  {v:'1.12',data:'2026-11-26',itens:['Rota do dia: reuniões com horário marcado ficam no horário. As demais visitas entram nos intervalos.','Ficha: novo resultado Marquei reunião, com data e hora. A reunião vai direto para a Agenda e a Rota.','Um próximo passo Visitar com data também conta como horário marcado.','Funil: o card mostra a reunião marcada.','Ficha: a data da reunião volta a ser salva corretamente.']},
+  {v:'1.11',data:'2026-11-26',itens:['Ficha: próximo passo com tipo, data, contato e observação. O card do funil mostra o passo, em laranja quando atrasado.','Funil: faixa de retornos atrasados e de hoje, e filtro por próximo passo.','Ficha: registre o resultado da ligação com um toque. O app grava no histórico e sugere o próximo passo.','Indicação: busque a imobiliária indicada no Google ou cadastre à mão. Ela entra no funil com o selo Indicação.','Funil: a nota explica a diferença entre Contatado e Respondeu.']},
   {v:'1.10',data:'2026-11-26',itens:['Ficha: cadastre os contatos de cada imobiliária com nome, cargo e telefone.','Cada contato tem botões para chamar no WhatsApp e ligar.','Funil: o card mostra o contato principal.','Funil: tocar no card volta a abrir a ficha.']},
   {v:'1.9',data:'2026-11-26',itens:['Novo estágio no funil: Não atende o produto MOSAICO.']},
   {v:'1.8',data:'2026-11-25',itens:['Botão no cabeçalho para alternar entre modo claro e escuro. Sem escolha, o app segue o sistema.']},
@@ -590,6 +591,9 @@ async function buscarAvaliacoes(ids){
 const soDig=t=>String(t||'').replace(/\D/g,'');
 const fmtTel=t=>{const d=soDig(t);return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:String(t||'')};
 const waLink=t=>{const d=soDig(t);return d.length<10?'':'https://wa.me/'+(d.length<=11?'55'+d:d)};
+/* Horário marcado de um lead: a reunião da ficha ou, sem ela, um próximo passo "Visitar" com data. */
+const marcado=l=>l.reuniao||(l.proximo?.tipo==='visita'&&l.proximo.em)||'';
+const horaNoDia=(l,d)=>{const m=marcado(l);return m.startsWith(d)?toMin(m.slice(11,16)):null};
 /* Próximo passo */
 const TIPOS={ligar:['📞','Ligar'],whatsapp:['💬','WhatsApp'],visita:['📍','Visitar'],aguardar:['⏳','Aguardar retorno']};
 const DESC={novo:'Ainda sem contato.',contatado:'Já liguei, mas ainda não falei com quem decide.',respondeu:'Falei com o responsável e há interesse.',
@@ -756,7 +760,7 @@ function renderFunil(){
     :ff.ordem==='avaliacoes'?`<div class="sub">${l.avaliacoes} avaliações</div>`:ff.ordem==='recente'&&l.atualizado?`<div class="sub">Atualizado ${new Date(l.atualizado).toLocaleDateString('pt-BR')}</div>`:'';
   renderRetornos();
   $('#board').innerHTML=ST.map(([k,lab])=>{const it=list.filter(l=>l.estagio===k);
-    return `<div class="col" data-k="${k}"><h3 title="${esc(DESC[k]||'')}">${lab}<span>${it.length}</span></h3><div class="col-list">${it.map(l=>`<div class="card" data-id="${l.id}"><div class="name">${esc(l.nome)}${l.indicadoPor?'<span class="tag">Indicação</span>':''}</div>${l.proximo?`<div class="sub passo ${passoStatus(l.proximo)}">${esc(passoTxt(l.proximo))}</div>`:''}<div class="meta">${esc(l.cidade)} · <span class="star">★</span> ${nota(l.nota)} · prioridade ${l.score}</div>${l.contatos?.length?`<div class="sub">👤 ${esc(l.contatos[0].nome||fmtTel(l.contatos[0].telefone))}${l.contatos[0].cargo?' · '+esc(l.contatos[0].cargo):''}${l.contatos.length>1?` +${l.contatos.length-1}`:''}</div>`:''}${sub(l)}<select data-id="${l.id}" aria-label="Estágio">${ST.map(([x,xl])=>`<option value="${x}" ${x===k?'selected':''}>${xl}</option>`).join('')}</select></div>`).join('')}</div></div>`}).join('');
+    return `<div class="col" data-k="${k}"><h3 title="${esc(DESC[k]||'')}">${lab}<span>${it.length}</span></h3><div class="col-list">${it.map(l=>`<div class="card" data-id="${l.id}"><div class="name">${esc(l.nome)}${l.indicadoPor?'<span class="tag">Indicação</span>':''}</div>${l.reuniao&&new Date(l.reuniao)>=new Date(Date.now()-864e5)?`<div class="sub passo hoje">🤝 Reunião ${esc(quandoTxt(l.reuniao).replace(/^atrasado · /,''))}</div>`:''}${l.proximo?`<div class="sub passo ${passoStatus(l.proximo)}">${esc(passoTxt(l.proximo))}</div>`:''}<div class="meta">${esc(l.cidade)} · <span class="star">★</span> ${nota(l.nota)} · prioridade ${l.score}</div>${l.contatos?.length?`<div class="sub">👤 ${esc(l.contatos[0].nome||fmtTel(l.contatos[0].telefone))}${l.contatos[0].cargo?' · '+esc(l.contatos[0].cargo):''}${l.contatos.length>1?` +${l.contatos.length-1}`:''}</div>`:''}${sub(l)}<select data-id="${l.id}" aria-label="Estágio">${ST.map(([x,xl])=>`<option value="${x}" ${x===k?'selected':''}>${xl}</option>`).join('')}</select></div>`).join('')}</div></div>`}).join('');
   fitBoard();
 }
 // Faixa de retornos: atrasados e de hoje, com o total dos próximos 7 dias.
@@ -798,6 +802,7 @@ const RES={
   responsavel:{lab:'Falei com o responsável',est:'respondeu',txt:'Falei com o responsável',ph:'Com quem falei',passo:()=>({tipo:'ligar',em:uteis(2),contato:'',obs:'Combinar reunião'})},
   retorno:{lab:'Pediu retorno',est:'contatado',txt:'Pediu retorno',ph:'Procurar por (nome)',passo:()=>({tipo:'ligar',em:uteis(1),contato:'',obs:''})},
   vaoligar:{lab:'Vão me ligar',est:'contatado',txt:'Vão retornar o contato',ph:'Quem vai ligar (ex.: gerente)',passo:()=>({tipo:'aguardar',em:uteis(3),contato:'',obs:'Cobrar se não ligarem'})},
+  reuniao:{lab:'Marquei reunião',est:'reuniao_marcada',txt:'Reunião marcada',reu:true,limpa:true},
   indicou:{lab:'Indicou outra',est:'contatado',txt:'Indicou outra imobiliária',indic:true},
   naoatendeu:{lab:'Não atendeu',est:null,txt:'Não atendeu',ph:'Com quem falar',passo:()=>({tipo:'ligar',em:uteis(1),contato:'',obs:'Tentar de novo'})},
   seminteresse:{lab:'Sem interesse',est:'perdido',txt:'Sem interesse',limpa:true}};
@@ -829,7 +834,7 @@ async function openFicha(id){
   ${(l.comentarios||[]).filter(c=>typeof c==='string'||c.texto||c.text).map(c=>typeof c==='string'?`<p class="quote">${esc(c)}</p>`:`<p class="quote">${esc(c.texto||c.text)}<br><span style="font-size:13px">${c.nota!=null?'<span class="star">★</span> '+c.nota+' · ':''}${esc(c.autor||'')}${c.quando?' · '+esc(c.quando):''}</span></p>`).join('')}
   ${!l.comentariosEm&&me.papel!=='leitor'?'<button class="btn ghost" id="fRv">Buscar avaliações do Google</button>':''}
   <div class="field"><label>Estágio</label><select id="fEst">${ST.map(([x,xl])=>`<option value="${x}" ${x===l.estagio?'selected':''}>${xl}</option>`).join('')}</select></div>
-  <div class="field"><label>Reunião</label><input type="datetime-local" id="fReu" value="${l.reuniao||''}"></div>
+  <div class="field"><label for="fichaReu">Reunião</label><input type="datetime-local" id="fichaReu" value="${l.reuniao||''}"></div>
   <div class="field"><label>Anotações</label><textarea id="fNot">${esc(l.notas)}</textarea></div>
   <div class="field"><label>Registrar contato</label><div class="row"><select id="fCanal"><option value="whatsapp">WhatsApp</option><option value="ligacao">Ligação</option><option value="email">E-mail</option><option value="visita">Visita</option></select><input id="fHist" class="grow" placeholder="Ex.: Pediu retorno na sexta"><button class="btn ghost" id="fAdd">Registrar</button></div></div>
   <ul class="list" id="fHistList">${histHtml(hist)}</ul>
@@ -868,6 +873,7 @@ async function openFicha(id){
     try{if(Object.keys(patch).length)await updLead(id,patch);
       if(p!==undefined&&!semCol('proximo_em'))l.proximo=p;
       if(extra.estagio){l.estagio=extra.estagio;$('#fEst').value=extra.estagio}
+      if(extra.reuniao_em){l.reuniao=toLocalInput(extra.reuniao_em);$('#fichaReu').value=l.reuniao}
       if(cts){l.contatos=cts;renderCts()}
       if(logTxt)await logLead(id,logTxt,canal);
       renderPasso();await recarregaHist();refresh();return true}
@@ -890,17 +896,20 @@ async function openFicha(id){
   if($('#resBtns'))$('#resBtns').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const k=b.dataset.r,R=RES[k];
     document.querySelectorAll('#resBtns button').forEach(x=>x.classList.toggle('on',x===b));
     const muda=!!R.est&&l.estagio!==R.est&&(R.est==='perdido'||IDX[l.estagio]<IDX[R.est]),p=R.passo&&!semCol('proximo_em')?R.passo():null;
-    $('#resPanel').innerHTML=`<div class="res-panel"><p class="meta" style="margin:0">${muda?`O estágio vai para <b>${LAB[R.est]}</b>. `:''}${R.limpa&&l.proximo?'O próximo passo será removido. ':''}${p?'Próximo passo sugerido. Ajuste se precisar:':''}${R.indic?'Adicione a imobiliária indicada. Ela entra no funil marcada como indicação.':''}</p>
+    $('#resPanel').innerHTML=`<div class="res-panel"><p class="meta" style="margin:0">${muda?`O estágio vai para <b>${LAB[R.est]}</b>. `:''}${R.limpa&&l.proximo?'O próximo passo será removido. ':''}${p?'Próximo passo sugerido. Ajuste se precisar:':''}${R.indic?'Adicione a imobiliária indicada. Ela entra no funil marcada como indicação.':''}${R.reu?'A reunião entra na Agenda e na Rota do dia no horário marcado.':''}</p>
+      ${R.reu?`<div class="field"><label for="rsReu">Data e hora da reunião</label><input type="datetime-local" id="rsReu" value="${l.reuniao||uteis(2)}"></div>`:''}
       ${p?`<div style="margin-top:8px">${passoCampos(p,'rs',R.ph)}</div>`:''}${R.indic?indicHtml(l):''}
       <div class="g2" style="margin-top:8px"><input id="rsNota" placeholder="Como foi (opcional)" aria-label="Observação da ligação"><select id="rsCanal" aria-label="Canal"><option value="ligacao">Ligação</option><option value="whatsapp">WhatsApp</option><option value="email">E-mail</option><option value="visita">Visita</option></select></div>
       <div class="row" style="margin-top:10px"><button class="btn" id="rsOk">Registrar</button><button class="btn ghost" id="rsCancel">Cancelar</button></div></div>`;
     if(R.indic)ligarIndic();
     $('#rsCancel').onclick=fecharRes;
     $('#rsOk').onclick=async()=>{const np=p?lerPasso('rs'):null;if(np&&!np.em){toast('Escolha a data do próximo passo');return}
+      const reu=R.reu?$('#rsReu').value:'';if(R.reu&&!reu){toast('Escolha a data e a hora da reunião');return}
       const nota=$('#rsNota').value.trim(),quem=np?.contato?(k==='retorno'?` · procurar por ${np.contato}`:` · ${np.contato}`):'';
-      const txt=R.txt+quem+(nota?': '+nota:'')+(np?` · próximo passo: ${passoTxt(np)}`:'');
+      const txt=R.txt+(reu?' para '+new Date(reu).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'')+quem+(nota?': '+nota:'')+(np?` · próximo passo: ${passoTxt(np)}`:'');
       $('#rsOk').disabled=true;
-      if(await salvarPasso(np?np:R.limpa?null:undefined,muda?{estagio:R.est}:{},txt,$('#rsCanal').value)){fecharRes();toast('Resultado registrado')}else $('#rsOk').disabled=false}};
+      const extra=muda?{estagio:R.est}:{};if(reu)extra.reuniao_em=new Date(reu).toISOString();
+      if(await salvarPasso(np?np:R.limpa?null:undefined,extra,txt,$('#rsCanal').value)){fecharRes();toast(reu?'Reunião marcada. Ela já aparece na Agenda e na Rota do dia.':'Resultado registrado')}else $('#rsOk').disabled=false}};
   // Indicação: busca no Google (1 consulta) ou cadastro à mão
   const marcarIndicacao=async(novoId,nome)=>{await logLead(id,'Indicou: '+nome);if(novoId)await logLead(novoId,'Indicada por '+l.nome);await loadLeads();refresh();await recarregaHist();toast(nome+' entrou no funil como indicação')};
   const ligarIndic=()=>{
@@ -930,7 +939,7 @@ async function openFicha(id){
   if($('#fRv'))$('#fRv').onclick=async()=>{$('#fRv').disabled=true;$('#fRv').textContent='Buscando…';
     try{await buscarAvaliacoes([l.imobId])}catch(e){fail(e,'Não buscou')}openFicha(id)};
   if($('#fDel'))$('#fDel').onclick=async()=>{if(!confirm('Remover '+l.nome+'?'))return;const {error}=await sb.from('leads').delete().eq('id',id);if(error)return fail(error,'Não removeu');await loadLeads();$('#dlg').close();refresh()};
-  $('#fSave').onclick=async()=>{const reu=$('#fReu').value;
+  $('#fSave').onclick=async()=>{const reu=$('#fichaReu').value;
     try{await updLead(id,{estagio:$('#fEst').value,notas:$('#fNot').value,reuniao_em:reu?new Date(reu).toISOString():null});
       if(reu&&reu!==l.reuniao)await sb.from('interacoes').insert({lead_id:id,org_id:me.org_id,autor_id:me.id,canal:'sistema',texto:'Reunião marcada para '+new Date(reu).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})});
       await loadLeads();$('#dlg').close();refresh();toast('Ficha salva')}catch(e){fail(e,'Não salvou')}};
@@ -963,7 +972,7 @@ function renderRoteiro(){
   document.querySelectorAll('#rtPer button').forEach(b=>b.classList.toggle('on',b.dataset.v===rtPer));
   document.querySelectorAll('#rtVaz button').forEach(b=>b.classList.toggle('on',b.dataset.v===rtVaz));
   const hoje=ymd(new Date());
-  let dias=[...new Set(leads.map(l=>l.reuniao.slice(0,10)).filter(Boolean))].sort();
+  let dias=[...new Set(leads.map(l=>marcado(l).slice(0,10)).filter(Boolean))].sort();
   if(rtPer==='prox')dias=dias.filter(d=>d>=hoje);
   if(!dias.length){$('#rtResumo').innerHTML='';$('#rtGrid').innerHTML=`<p class="empty">${rtPer==='prox'?'Nenhuma reunião a partir de hoje. Toque em Todas para ver as anteriores.':'Nenhuma reunião marcada.'}</p>`;return}
   const evs=Object.fromEntries(dias.map(d=>[d,eventosDia(d)])),all=Object.values(evs).flat();
@@ -995,16 +1004,16 @@ $('#rtVaz').onclick=e=>{const b=e.target.closest('button');if(!b)return;rtVaz=b.
 $('#rtGrid').onclick=e=>{const ev=e.target.closest('.rt-reu');if(ev){openFicha(ev.dataset.id);return}
   const l=e.target.closest('.rt-l[data-dia]');if(l){agSem=segunda(new Date(l.dataset.dia+'T12:00'));agVista='semana';local.set('agenda_vista',agVista);renderAgenda()}};
 function eventosDia(d){
-  const ls=leads.filter(l=>l.reuniao.startsWith(d)).sort((a,b)=>a.reuniao.localeCompare(b.reuniao));if(!ls.length)return[];
+  const ls=leads.filter(l=>marcado(l).startsWith(d)).sort((a,b)=>marcado(a).localeCompare(marcado(b)));if(!ls.length)return[];
   const com=ls.filter(l=>l.lat!=null),home={lat:+cfg.lat,lng:+cfg.lng};let ev=[];
   let kmDia=0;
   if(com.length){const pts=[home,...com,home],seg=[];for(let i=1;i<pts.length;i++){seg.push(mins(pts[i-1],pts[i]));kmDia+=km(pts[i-1],pts[i])}
-    ev=buildAgenda({ord:com,seg,km:0,fixos:Object.fromEntries(com.map(l=>[l.id,toMin(l.reuniao.slice(11,16))]))}).ev}
-  ls.filter(l=>l.lat==null).forEach(l=>{const t=toMin(l.reuniao.slice(11,16));ev.push({k:'reuniao',ini:t,fim:t+(+cfg.dur),tit:'Reunião: '+l.nome,loc:l.endereco,id:l.id})});
+    ev=buildAgenda({ord:com,seg,km:0,fixos:Object.fromEntries(com.map(l=>[l.id,horaNoDia(l,d)]))}).ev}
+  ls.filter(l=>l.lat==null).forEach(l=>{const t=horaNoDia(l,d);ev.push({k:'reuniao',ini:t,fim:t+(+cfg.dur),tit:'Reunião: '+l.nome,loc:l.endereco,id:l.id})});
   ev.km=kmDia;return ev;
 }
 function renderSemana(){
-  const hoje=ymd(new Date()),comReu=new Set(leads.map(l=>l.reuniao.slice(0,10)).filter(Boolean));
+  const hoje=ymd(new Date()),comReu=new Set(leads.map(l=>marcado(l).slice(0,10)).filter(Boolean));
   if(!agSem){agSem=segunda(new Date());
     // Semana atual vazia: abre na semana da próxima reunião.
     if(![...Array(7)].some((_,i)=>comReu.has(addDias(agSem,i)))){const prox=[...comReu].filter(d=>d>=hoje).sort()[0];if(prox)agSem=segunda(new Date(prox+'T12:00'))}}
@@ -1071,9 +1080,10 @@ function renderRotaSel(){
   if(!$('#rtData').value){const d=new Date();d.setDate(d.getDate()+7);$('#rtData').value=d.toISOString().slice(0,10)}
   const date=$('#rtData').value;
   const ls=leads.filter(l=>l.cidade===sel.value&&l.lat!=null).sort((a,b)=>b.score-a.score);
-  const pre=ls.filter(l=>l.reuniao.startsWith(date)||l.estagio==='reuniao_marcada');
+  const pre=ls.filter(l=>horaNoDia(l,date)!=null||l.estagio==='reuniao_marcada');
   const marc=pre.length?pre.map(l=>l.id):ls.slice(0,4).map(l=>l.id);
-  $('#rtLeads').innerHTML=ls.map(l=>`<li class="item"><input type="checkbox" value="${l.id}" ${marc.includes(l.id)?'checked':''} aria-label="Incluir ${esc(l.nome)}"><div><div class="name">${esc(l.nome)}</div><div class="meta">${LAB[l.estagio]} · prioridade ${l.score}</div></div></li>`).join('');
+  ls.sort((a,b)=>(horaNoDia(a,date)??1e4)-(horaNoDia(b,date)??1e4)||b.score-a.score);
+  $('#rtLeads').innerHTML=ls.map(l=>{const h=horaNoDia(l,date);return `<li class="item"><input type="checkbox" value="${l.id}" ${marc.includes(l.id)?'checked':''} aria-label="Incluir ${esc(l.nome)}"><div><div class="name">${esc(l.nome)}${h!=null?`<span class="tag">📌 ${fmt(h)}</span>`:''}</div><div class="meta">${LAB[l.estagio]} · prioridade ${l.score}${h!=null?' · horário marcado neste dia':''}</div></div></li>`}).join('');
 }
 $('#rtCidade').onchange=renderRotaSel;$('#rtData').onchange=renderRotaSel;
 function decodePoly(s){let i=0,lat=0,lng=0;const out=[];while(i<s.length){const v=[0,0];for(let k=0;k<2;k++){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);v[k]=(r&1)?~(r>>1):(r>>1)}lat+=v[0];lng+=v[1];out.push([lat/1e5,lng/1e5])}return out}
@@ -1112,48 +1122,70 @@ function buildRoute(L){
   return {...L,ev,tot:L.km};
 }
 // Rota da agenda: mantém os horários marcados e encaixa deslocamentos e almoço entre eles.
+// Reuniões com hora marcada (fixos) ficam no horário; as demais entram no primeiro horário possível.
 function buildAgenda(L){
   const {ord,seg,fixos}=L,ev=[],dur=+cfg.dur,folga=+cfg.folga,aI=toMin(cfg.aIni),aF=toMin(cfg.aFim),aD=+cfg.aDur;
-  let t=fixos[ord[0].id];const sai=Math.floor((t-seg[0]-folga)/5)*5;
+  let t=fixos[ord[0].id];
+  if(t==null){t=toMin(cfg.jIni);if(t-seg[0]-folga<toMin(cfg.saida))t=toMin(cfg.jFim);if(t-seg[0]-folga<toMin(cfg.saida))t=up15(toMin(cfg.saida)+seg[0]+folga)}
+  const t0=t,sai=Math.floor((t-seg[0]-folga)/5)*5;
   ev.push({k:'viagem',ini:sai,fim:sai+seg[0],tit:'Viagem de ida até '+ord[0].cidade,loc:cfg.end||'Casa'});
   let almoco=false;
   ord.forEach((l,i)=>{
-    const alvo=fixos[l.id];let atraso=0;
+    let alvo=fixos[l.id],atraso=0;const fixo=alvo!=null;
     if(i>0){const d=seg[i],li=Math.max(t,aI);
-      if(!almoco&&li<aF&&li+aD+d<=alvo){ev.push({k:'almoco',ini:li,fim:li+aD,tit:'Almoço'});t=li+aD;almoco=true}
+      if(fixo){if(!almoco&&li<aF&&li+aD+d<=alvo){ev.push({k:'almoco',ini:li,fim:li+aD,tit:'Almoço'});t=li+aD;almoco=true}}
+      else if(!almoco&&(t>=aI||t+folga+d+dur>aF)){ev.push({k:'almoco',ini:li,fim:li+aD,tit:'Almoço'});t=li+aD;almoco=true}
       ev.push({k:'deslocamento',ini:t,fim:t+d,tit:'Deslocamento até '+l.nome});
-      if(t+d>alvo)atraso=Math.round(t+d-alvo)}
-    t=alvo;ev.push({k:'reuniao',ini:t,fim:t+dur,tit:'Reunião: '+l.nome,loc:l.endereco,id:l.id,atraso});t+=dur});
+      if(fixo){if(t+d>alvo)atraso=Math.round(t+d-alvo)}else alvo=up15(t+d+folga)}
+    else if(!fixo)alvo=t0;
+    t=alvo;ev.push({k:'reuniao',ini:t,fim:t+dur,tit:'Reunião: '+l.nome,loc:l.endereco,id:l.id,atraso,fixo});t+=dur});
   if(!almoco&&t>=aI&&t<aF){ev.push({k:'almoco',ini:t,fim:t+aD,tit:'Almoço'});t+=aD}
   ev.push({k:'volta',ini:t,fim:t+seg[ord.length],tit:'Volta para casa',loc:cfg.end||'Casa'});
   return {...L,ev,tot:L.km};
 }
 const LBL={viagem:'Viagem',deslocamento:'Deslocamento',reuniao:'Reunião',almoco:'Almoço',volta:'Volta'};
+// Ordem do dia com horários marcados: as fixas em ordem de horário; as livres entram nos intervalos
+// onde cabem (a mais próxima primeiro) e o resto vai para o fim. Tempos estimados pela distância.
+function planejar(sel,fx){
+  const home={lat:+cfg.lat,lng:+cfg.lng},dur=+cfg.dur,folga=+cfg.folga;
+  const fixas=sel.filter(l=>fx[l.id]!=null).sort((a,b)=>fx[a.id]-fx[b.id]),livres=sel.filter(l=>fx[l.id]==null),ord=[];
+  let cur=home,t=null;
+  const encaixa=(limite,prox)=>{for(;;){
+    const cand=[...livres].sort((a,b)=>km(cur,a)-km(cur,b)).find(l=>{const ini=t==null?toMin(cfg.jIni):up15(t+mins(cur,l)+folga);return ini+dur+folga+mins(l,prox)<=limite});
+    if(!cand)return;const ini=t==null?toMin(cfg.jIni):up15(t+mins(cur,cand)+folga);
+    ord.push(cand);livres.splice(livres.indexOf(cand),1);cur=cand;t=ini+dur}};
+  fixas.forEach(f=>{encaixa(fx[f.id],f);ord.push(f);cur=f;t=fx[f.id]+dur});
+  while(livres.length){const n=[...livres].sort((a,b)=>km(cur,a)-km(cur,b))[0];ord.push(n);livres.splice(livres.indexOf(n),1);cur=n}
+  return ord;
+}
+const fixosDoDia=(sel,d)=>{const fx={};sel.forEach(l=>{const h=horaNoDia(l,d);if(h!=null)fx[l.id]=h});return Object.keys(fx).length?fx:null};
+async function montarRota(sel){const fx=fixosDoDia(sel,$('#rtData').value);
+  return fx?recalcRota(planejar(sel,fx),false,fx):recalcRota(sel,true)}
 $('#gerarRota').onclick=async()=>{
   const ids=[...document.querySelectorAll('#rtLeads input:checked')].map(i=>i.value);
   if(!ids.length){toast('Selecione ao menos uma imobiliária');return}
   const btn=$('#gerarRota');btn.disabled=true;btn.textContent='Calculando…';
-  try{await recalcRota(leads.filter(l=>ids.includes(l.id)),true)}
+  try{await montarRota(leads.filter(l=>ids.includes(l.id)))}
   finally{btn.disabled=false;btn.textContent='Montar rota'}
 };
-async function recalcRota(sel,otimizar,fixos=null){
+async function recalcRota(sel,otimizar,fixos=null,manual=false){
   const seq=++rotaSeq,L=await getLegs(sel,otimizar);if(seq!==rotaSeq)return;
-  rota=buildRoute({...L,fixos});rota.data=$('#rtData').value;rota.agenda=!!fixos;rota.manual=!otimizar&&!fixos;renderRota();
+  rota=buildRoute({...L,fixos});rota.data=$('#rtData').value;rota.fixos=fixos;rota.agenda=!!fixos;rota.manual=manual||(!otimizar&&!fixos);renderRota();
 }
 $('#puxarAgenda').onclick=async()=>{
-  let date=$('#rtData').value;const dia=d=>leads.filter(l=>l.reuniao.startsWith(d));
+  let date=$('#rtData').value;const dia=d=>leads.filter(l=>marcado(l).startsWith(d));
   if(!dia(date).length){
     const hoje=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
-    const prox=leads.map(l=>l.reuniao.slice(0,10)).filter(d=>d&&d>=hoje).sort()[0];
+    const prox=leads.map(l=>marcado(l).slice(0,10)).filter(d=>d&&d>=hoje).sort()[0];
     if(!prox){toast('Nenhuma reunião marcada na agenda');return}
     date=prox;$('#rtData').value=date;toast('Sem reuniões no dia escolhido. Puxei '+new Date(date+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));
   }
-  const ag=dia(date).sort((a,b)=>a.reuniao.localeCompare(b.reuniao)),ok=ag.filter(l=>l.lat!=null);
+  const ag=dia(date).sort((a,b)=>marcado(a).localeCompare(marcado(b))),ok=ag.filter(l=>l.lat!=null);
   if(!ok.length){toast('As reuniões do dia não têm localização');return}
   $('#rtCidade').value=ok[0].cidade;renderRotaSel();
   document.querySelectorAll('#rtLeads input').forEach(i=>i.checked=ok.some(l=>l.id===i.value));
   const b=$('#puxarAgenda');b.disabled=true;b.textContent='Calculando…';
-  try{await recalcRota(ok,false,Object.fromEntries(ok.map(l=>[l.id,toMin(l.reuniao.slice(11,16))])))}
+  try{await recalcRota(ok,false,fixosDoDia(ok,date))}
   finally{b.disabled=false;b.textContent='Puxar agenda do dia'}
 };
 function renderRota(){
@@ -1161,7 +1193,8 @@ function renderRota(){
   $('#rtStats').innerHTML=`<div><b>${fmt(ev[0].ini)}</b><span>Saída de casa</span></div><div><b>${rota.ord.length}</b><span>Reuniões</span></div><div><b>${fmt(ev.at(-1).fim)}</b><span>Chegada em casa</span></div><div><b>${Math.round(rota.tot)} km</b><span>${rota.real?'Total pelo Google':'Total estimado'}</span></div>`;
   $('#timeline').innerHTML=ev.map(e=>`<li><div class="t">${fmt(e.ini)} – ${fmt(e.fim)}</div><div><div class="k ${e.k}">${LBL[e.k]}</div><div>${esc(e.tit.replace(/^Reunião: /,''))}</div>${e.loc&&e.k==='reuniao'?`<div class="meta">${esc(e.loc)}</div>`:''}${e.atraso?`<div class="err" style="margin-top:2px;font-size:13px">Chegada prevista ${e.atraso} min depois do horário.</div>`:''}</div></li>`).join('');
   const atr=ev.filter(e=>e.atraso).length;
-  const ordem=rota.agenda?'Horários da agenda'+(atr?`. Atenção: ${atr} reuni${atr>1?'ões':'ão'} sem tempo de deslocamento suficiente`:'')+'. ':rota.manual?'Ordem definida por você. ':'';
+  const nf=ev.filter(e=>e.k==='reuniao'&&e.fixo).length,nl=ev.filter(e=>e.k==='reuniao'&&!e.fixo).length;
+  const ordem=(rota.manual?'Ordem definida por você. ':'')+(rota.agenda?(nl?`${nf} com horário marcado; ${nl} encaixada${nl>1?'s':''} nos intervalos`:'Horários marcados mantidos')+(atr?`. Atenção: ${atr} reuni${atr>1?'ões':'ão'} sem tempo de deslocamento suficiente`:'')+'. ':'');
   $('#rtNote').textContent=rota.real?ordem+(rota.transito?'Tempos calculados pelo Google Maps, com trânsito previsto para o horário.':'Tempos calculados pelo Google Maps.'):ordem+'O Google não respondeu ('+rota.erro+'). Tempos estimados pela distância em linha reta.';
   $('#ordNote').textContent='Arraste pela alça ou use as setas para mudar a ordem. Os horários se recalculam sozinhos.';
   renderOrdem();
@@ -1169,13 +1202,13 @@ function renderRota(){
 }
 function renderOrdem(){
   const n=rota.ord.length,hr=id=>rota.ev.find(e=>e.k==='reuniao'&&e.id===id);
-  $('#rtOrdem').innerHTML=rota.ord.map((l,i)=>{const e=hr(l.id);return `<li data-id="${l.id}"><span class="handle" title="Arrastar" aria-hidden="true">⋮⋮</span><span class="num">${i+1}</span><div class="grow" style="min-width:0"><div class="name">${esc(l.nome)}</div><div class="meta">${e?'Reunião às '+fmt(e.ini)+' · ':''}${esc(l.endereco)}</div></div><button class="icon" data-mv="-1" aria-label="Subir ${esc(l.nome)}" ${i===0?'disabled':''}>↑</button><button class="icon" data-mv="1" aria-label="Descer ${esc(l.nome)}" ${i===n-1?'disabled':''}>↓</button></li>`}).join('');
+  $('#rtOrdem').innerHTML=rota.ord.map((l,i)=>{const e=hr(l.id);return `<li data-id="${l.id}"><span class="handle" title="Arrastar" aria-hidden="true">⋮⋮</span><span class="num">${i+1}</span><div class="grow" style="min-width:0"><div class="name">${esc(l.nome)}</div><div class="meta">${e?(e.fixo?'📌 Marcada às ':'Reunião às ')+fmt(e.ini)+' · ':''}${esc(l.endereco)}</div></div><button class="icon" data-mv="-1" aria-label="Subir ${esc(l.nome)}" ${i===0?'disabled':''}>↑</button><button class="icon" data-mv="1" aria-label="Descer ${esc(l.nome)}" ${i===n-1?'disabled':''}>↓</button></li>`}).join('');
   $('#otimizar').hidden=!rota.manual;
 }
 function reordenar(o){
   if(o.every((l,i)=>l===rota.ord[i])){renderOrdem();return}
   rota.ord=o;rota.manual=true;renderOrdem();$('#ordNote').textContent='Recalculando horários…';
-  clearTimeout(rotaTimer);rotaTimer=setTimeout(()=>recalcRota(o,false),500);
+  clearTimeout(rotaTimer);rotaTimer=setTimeout(()=>recalcRota(o,false,rota.fixos,true),500);
 }
 $('#rtOrdem').onclick=e=>{const b=e.target.closest('[data-mv]');if(!b)return;
   const i=rota.ord.findIndex(l=>l.id===b.closest('li').dataset.id),j=i+ +b.dataset.mv,o=[...rota.ord];
@@ -1184,7 +1217,7 @@ dragify($('#rtOrdem'),'li',{handle:'.handle',
   move(it,x,y){const ul=$('#rtOrdem'),nx=[...ul.children].find(c=>c!==it&&y<c.getBoundingClientRect().top+c.offsetHeight/2);
     if(nx!==it.nextElementSibling)ul.insertBefore(it,nx||null)},
   drop(){reordenar([...$('#rtOrdem').children].map(c=>rota.ord.find(l=>l.id===c.dataset.id)))}});
-$('#otimizar').onclick=()=>{clearTimeout(rotaTimer);$('#ordNote').textContent='Otimizando…';recalcRota(rota.ord,true)};
+$('#otimizar').onclick=()=>{clearTimeout(rotaTimer);$('#ordNote').textContent='Otimizando…';montarRota(rota.ord)};
 function drawMap(){
   const el=$('#map');
   if(!window.L){el.innerHTML='<div class="empty">Mapa indisponível.</div>';return}
