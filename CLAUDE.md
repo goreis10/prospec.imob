@@ -25,13 +25,13 @@ Documentos no repositório: `README.md` (escopo e regras), `PASSO-A-PASSO.md` (s
 ## Banco (schema public, todas as tabelas com RLS)
 - `organizacoes` (`score_params` jsonb: pesos da prioridade), `perfis` (papel: admin | prospector | sdr | leitor), `configuracoes` (casa + `regras_agenda` jsonb, só o dono vê)
 - `imobiliarias` (única por `place_id`; só o service role grava, via Edge Function; `comentarios` + `comentarios_em` vêm da `place-reviews`)
-- `leads` (relação org × imobiliária; `estagio`: novo | contatado | respondeu | reuniao_marcada | reuniao_feita | parceria | perdido; `score` calculado por trigger via `privado.score_lead` com os `score_params` da org)
+- `leads` (relação org × imobiliária; `estagio`: novo | contatado | respondeu | reuniao_marcada | reuniao_feita | parceria | nao_atende | perdido (`nao_atende` = "Não atende o produto MOSAICO"); `score` calculado por trigger via `privado.score_lead` com os `score_params` da org)
 - `interacoes` (histórico; mudança de estágio gera registro automático por trigger)
 - `rotas`, `rota_eventos` (criadas, ainda não usadas pelo front)
 - Funções auxiliares de RLS em `privado.minha_org()` e `privado.meu_papel()` (schema fora da API).
 - Trigger em `auth.users`: no primeiro login cria organização, perfil admin e configurações padrão.
 - RPCs: `salvar_score_params(p)` (só admin; salva e recalcula) e `recalcular_scores()`.
-- Migrações aplicadas: `esquema_inicial`, `endurecer_funcoes`, `prioridade_parametrizavel` (arquivo em `supabase/migrations/`).
+- Migrações aplicadas: `esquema_inicial`, `endurecer_funcoes`, `prioridade_parametrizavel`, `estagio_nao_atende` (arquivos em `supabase/migrations/`).
 
 ## Edge Functions (verify_jwt = true)
 - `places-search`: POST `{cidade, uf, termo?, pageToken?}` → Text Search (tipo `real_estate_agency`, filtro estrito), upsert em `imobiliarias`, devolve `{resultados[], nextPageToken}` com `na_base`.
@@ -52,7 +52,7 @@ Documentos no repositório: `README.md` (escopo e regras), `PASSO-A-PASSO.md` (s
 - Fonte única: array `NOVIDADES` no `index.html` (a primeira entrada é a versão atual, `VERSAO`). Cada publicação na `main` acrescenta uma entrada no topo, com data e itens em português, voz ativa, frases curtas.
 - O app mostra a versão em Configurações → Sobre e abre "Novidades" uma vez após cada atualização (`localStorage.versao_vista`).
 - Título do PR e do commit na `main`: `Prospecção X.Y.Z: resumo`. Mudanças só de documentação não mudam a versão. (Tags `vX.Y.Z` não são criadas: o ambiente do Claude só envia a branch de trabalho.)
-- Histórico: 1.0 (primeira versão), 1.1 (geocodificação), 1.2 (layout fluido, prioridade parametrizável, nuvem, arrastar, reordenar), 1.2.1 (favicon), 1.3 (versões e novidades), 1.4 (X para fechar diálogos, ajustar/excluir reunião na Agenda, puxar agenda do dia na Rota), 1.5 (filtros e ordenação no Funil), 1.6 (Ranking com cabeçalho compacto, filtros e ordem por coluna; Funil na altura da janela; Agenda em semana; notas curtas sob os títulos), 1.7 (Agenda: visão Roteiro), 1.8 (botão de modo claro/escuro no cabeçalho).
+- Histórico: 1.0 (primeira versão), 1.1 (geocodificação), 1.2 (layout fluido, prioridade parametrizável, nuvem, arrastar, reordenar), 1.2.1 (favicon), 1.3 (versões e novidades), 1.4 (X para fechar diálogos, ajustar/excluir reunião na Agenda, puxar agenda do dia na Rota), 1.5 (filtros e ordenação no Funil), 1.6 (Ranking com cabeçalho compacto, filtros e ordem por coluna; Funil na altura da janela; Agenda em semana; notas curtas sob os títulos), 1.7 (Agenda: visão Roteiro), 1.8 (botão de modo claro/escuro no cabeçalho), 1.9 (estágio Não atende o produto MOSAICO).
 
 ## Status
 - Interface: layout fluido (ocupa a largura da janela), nuvem de palavras das avaliações no Ranking (clique filtra a tabela), arrastar cards no Funil (no toque, segurar 300 ms), reordenar visitas na Rota do dia (alça ou setas; recalcula pelo Google sem otimizar). Diálogos têm X no topo. Agenda: ajustar horário e excluir reunião (excluir limpa `reuniao_em` e volta `reuniao_marcada` → `respondeu`). Rota: "Puxar agenda do dia" monta a rota com as reuniões da data na ordem e nos horários marcados (`buildAgenda`), encaixa almoço se couber e avisa atraso. Funil: barra de filtros (busca por nome/endereço, cidade, prioridade mínima, nota mínima, com/sem reunião) e ordenação dentro das colunas (prioridade, nome, nota, avaliações, reunião mais próxima, atualizado recentemente); filtros salvos em `localStorage.funil_filtros`.
