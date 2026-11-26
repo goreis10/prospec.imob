@@ -405,6 +405,7 @@ const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuni
    Principal = nova fase do produto; secundária = recursos novos; correção = ajustes e consertos.
    A primeira da lista é a versão atual. Ao publicar, acrescente uma entrada no topo. */
 const NOVIDADES=[
+  {v:'1.9',data:'2026-11-26',itens:['Novo estágio no funil: Não atende o produto MOSAICO.']},
   {v:'1.8',data:'2026-11-25',itens:['Botão no cabeçalho para alternar entre modo claro e escuro. Sem escolha, o app segue o sistema.']},
   {v:'1.7',data:'2026-11-25',itens:['Agenda: nova visão Roteiro, com todos os dias de visita numa régua de horas e o resumo de reuniões, km e tempo no trânsito.','Agenda: minimize ou oculte os dias sem reunião.','Toque num dia do roteiro para abrir a semana dele.']},
   {v:'1.6',data:'2026-11-25',itens:['Ranking: tabela em destaque, com filtros e ordem. Toque no título da coluna para ordenar.','Ranking: pesos e nuvem de avaliações ficam compactos, ao lado do título.','Funil: cabe na janela. Cada etapa rola sozinha.','Agenda: nova visão por semana, com os dias lado a lado e ícones para reuniões, deslocamentos e almoço.','Textos de ajuda viraram notas curtas abaixo dos títulos.']},
@@ -428,7 +429,7 @@ function abrirNovidades(){
 const SP_DEF={peso_nota:60,peso_volume:40,ref_avaliacoes:500,bayes:false,m:20};
 let sp={...SP_DEF},spDraft=null,rkWord=null,rotaSeq=0,rotaTimer=null;
 let cfg={...DEF},geoEnd=null,me=null,leads=[],results=[],nextToken=null,rota=null,map=null,page='busca',booted=false;
-const ST=[['novo','Novo'],['contatado','Contatado'],['respondeu','Respondeu'],['reuniao_marcada','Reunião marcada'],['reuniao_feita','Reunião feita'],['parceria','Parceria'],['perdido','Perdido']];
+const ST=[['novo','Novo'],['contatado','Contatado'],['respondeu','Respondeu'],['reuniao_marcada','Reunião marcada'],['reuniao_feita','Reunião feita'],['parceria','Parceria'],['nao_atende','Não atende o produto MOSAICO'],['perdido','Perdido']];
 const LAB=Object.fromEntries(ST),IDX=Object.fromEntries(ST.map((s,i)=>[s[0],i]));
 const UFS='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
