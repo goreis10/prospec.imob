@@ -82,6 +82,10 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
 dialog{position:relative}
 .dlg-x{position:absolute;top:14px;right:14px;z-index:2;width:34px;height:34px;border-radius:50%;border:0;background:var(--bg);color:var(--muted);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .dlg-x:hover{color:var(--text)}
+.busca-row #termo{flex:1 1 260px}.busca-row #cidade{flex:1 1 220px}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sug button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:980px;padding:6px 12px;cursor:pointer}
+.sug button.on{border-color:var(--accent);color:var(--accent);background:var(--soft)}
 .fbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;padding:14px}
 .fbar select,.fbar input{font-size:15px;padding:9px 12px}
 .fbar #fBusca{min-width:200px}
@@ -274,10 +278,11 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 <section id="p-carregando" class="page on"><p class="empty">Carregando…</p></section>
 
 <section id="p-busca" class="page">
-<h1>Encontre as imobiliárias da cidade.</h1>
-<p class="lead">Resultados do Google Maps. Marque as que interessam e salve como leads.</p>
+<h1>Encontre parceiros na cidade.</h1>
+<p class="lead">Resultados do Google Maps. Escolha o que buscar, marque os que interessam e salve como leads.</p>
 <div class="panel">
-<div class="row"><input id="cidade" class="grow" placeholder="Ex.: São José dos Campos"><select id="uf" aria-label="Estado"></select><button class="btn" id="buscar">Buscar</button></div>
+<div class="row busca-row"><input id="termo" class="grow" placeholder="O que buscar? Ex.: imobiliária, loteadora" aria-label="O que buscar"><input id="cidade" class="grow" placeholder="Cidade. Ex.: São José dos Campos" aria-label="Cidade"><select id="uf" aria-label="Estado"></select><button class="btn" id="buscar">Buscar</button></div>
+<div class="sug" id="sugestoes" aria-label="Sugestões de busca"></div>
 <p class="err" id="buscaErr" hidden></p>
 <ul class="list" id="resultados"></ul>
 <div class="row" id="addRow" style="display:none;margin-top:16px"><button class="btn" id="addLeads">Salvar como leads</button><span class="meta" id="selCount"></span><span class="grow"></span><button class="btn ghost" id="maisRes" hidden>Carregar mais resultados</button></div>
@@ -433,6 +438,7 @@ const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuni
    Principal = nova fase do produto; secundária = recursos novos; correção = ajustes e consertos.
    A primeira da lista é a versão atual. Ao publicar, acrescente uma entrada no topo. */
 const NOVIDADES=[
+  {v:'1.13',data:'2026-11-30',itens:['Busca: escolha o que buscar, não só imobiliárias. Ex.: loteadora, incorporadora, corretor de imóveis.','Busca: botões com sugestões de termo.']},
   {v:'1.12',data:'2026-11-26',itens:['Rota do dia: reuniões com horário marcado ficam no horário. As demais visitas entram nos intervalos.','Ficha: novo resultado Marquei reunião, com data e hora. A reunião vai direto para a Agenda e a Rota.','Um próximo passo Visitar com data também conta como horário marcado.','Funil: o card mostra a reunião marcada.','Ficha: a data da reunião volta a ser salva corretamente.']},
   {v:'1.11',data:'2026-11-26',itens:['Ficha: próximo passo com tipo, data, contato e observação. O card do funil mostra o passo, em laranja quando atrasado.','Funil: faixa de retornos atrasados e de hoje, e filtro por próximo passo.','Ficha: registre o resultado da ligação com um toque. O app grava no histórico e sugere o próximo passo.','Indicação: busque a imobiliária indicada no Google ou cadastre à mão. Ela entra no funil com o selo Indicação.','Funil: a nota explica a diferença entre Contatado e Respondeu.']},
   {v:'1.10',data:'2026-11-26',itens:['Ficha: cadastre os contatos de cada imobiliária com nome, cargo e telefone.','Cada contato tem botões para chamar no WhatsApp e ligar.','Funil: o card mostra o contato principal.','Funil: tocar no card volta a abrir a ficha.']},
@@ -614,7 +620,7 @@ async function updLead(id,patch){const {error}=await sb.from('leads').update(pat
 $('#uf').innerHTML=UFS.map(u=>`<option ${u==='SP'?'selected':''}>${u}</option>`).join('');
 function renderBusca(){
   const ul=$('#resultados');
-  if(!results.length){ul.innerHTML='<li class="empty">Digite uma cidade e toque em Buscar.</li>';$('#addRow').style.display='none';return}
+  if(!results.length){ul.innerHTML='<li class="empty">Escolha o que buscar, digite a cidade e toque em Buscar.</li>';$('#addRow').style.display='none';return}
   ul.innerHTML=results.map(r=>{const na=r.na_base||leads.some(l=>l.imobId===r.id);return `<li class="item"><input type="checkbox" data-id="${r.id}" ${na?'checked disabled':''} aria-label="Selecionar ${esc(r.nome)}"><div><div class="name">${esc(r.nome)}${na?'<span class="tag">Na base</span>':''}</div><div class="meta"><span class="star">★</span> ${nota(r.nota)} (${r.avaliacoes} avaliações) · prioridade ${scoreParts(r.nota,r.avaliacoes,sp,cityMeans()[r.cidade]).t}</div><div class="meta">${esc(r.endereco)}${r.telefone?' · '+esc(r.telefone):''}</div></div></li>`}).join('');
   $('#addRow').style.display='flex';$('#maisRes').hidden=!nextToken;updSel();
 }
@@ -623,16 +629,27 @@ async function buscar(mais){
   const cidade=$('#cidade').value.trim();if(!cidade)return;
   const btn=mais?$('#maisRes'):$('#buscar');btn.disabled=true;const txt=btn.textContent;btn.textContent='Buscando…';$('#buscaErr').hidden=true;
   try{
-    const {data,error}=await sb.functions.invoke('places-search',{body:{cidade,uf:$('#uf').value,pageToken:mais?nextToken:undefined}});
+    const termo=$('#termo').value.trim()||'imobiliária';local.set('busca_termo',termo);
+    const {data,error}=await sb.functions.invoke('places-search',{body:{cidade,uf:$('#uf').value,termo,pageToken:mais?nextToken:undefined}});
     if(error){let msg=error.message;try{const j=await error.context.json();msg=j.erro||msg}catch(_){}throw new Error(msg)}
     results=mais?results.concat(data.resultados):data.resultados;nextToken=data.nextPageToken;
-    if(!results.length){$('#buscaErr').textContent='Nenhuma imobiliária encontrada. Confira o nome da cidade e o estado.';$('#buscaErr').hidden=false}
+    if(!results.length){$('#buscaErr').textContent=`Nada encontrado para “${$('#termo').value.trim()||'imobiliária'}”. Confira a cidade e o estado ou tente outro termo.`;$('#buscaErr').hidden=false}
     renderBusca();
   }catch(e){$('#buscaErr').textContent='A busca falhou: '+e.message;$('#buscaErr').hidden=false}
   finally{btn.disabled=false;btn.textContent=txt}
 }
 $('#buscar').onclick=()=>{nextToken=null;buscar(false)};
 $('#maisRes').onclick=()=>buscar(true);
+// Termo livre, com sugestões. "Imobiliária" filtra só imobiliárias; outros termos buscam livre no Google.
+const SUGESTOES=['Imobiliária','Corretor de imóveis','Imobiliária de lançamentos','Loteadora','Loteamento','Incorporadora','Construtora','Administradora de imóveis'];
+const semAc=w=>w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function renderSug(){const t=semAc($('#termo').value.trim()||'imobiliária');
+  $('#sugestoes').innerHTML=SUGESTOES.map(x=>`<button data-t="${esc(x)}" class="${semAc(x)===t?'on':''}">${esc(x)}</button>`).join('')}
+$('#termo').value=local.get('busca_termo','Imobiliária');renderSug();
+$('#termo').oninput=renderSug;
+$('#termo').onkeydown=e=>{if(e.key==='Enter')$('#buscar').click()};
+$('#sugestoes').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;$('#termo').value=b.dataset.t;renderSug();
+  ($('#cidade').value.trim()?$('#buscar'):$('#cidade')).focus()};
 $('#cidade').onkeydown=e=>{if(e.key==='Enter')$('#buscar').click()};
 $('#resultados').onchange=updSel;
 $('#addLeads').onclick=async()=>{
