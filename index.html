@@ -19,6 +19,16 @@
 :root:not([data-mode="light"])[data-theme="maiz"]{--accent:#ff7a2f;--soft:#3a1d0c;--text:#f5f5f7;--muted:#a3a3a2;--line:#3a3a3a}}
 :root[data-mode="dark"]{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--muted:#98989d;--line:#38383a;--accent:#2997ff;--soft:#0b2a4a;--green:#30d158;--orange:#ff9f0a;--purple:#bf5af2;color-scheme:dark}
 :root[data-mode="dark"][data-theme="maiz"]{--accent:#ff7a2f;--soft:#3a1d0c;--text:#f5f5f7;--muted:#a3a3a2;--line:#3a3a3a}
+.uso{margin-left:auto;flex:none;font:inherit;font-size:12.5px;display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:980px;padding:5px 12px;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}
+.uso span.alerta{color:var(--orange);font-weight:600}.uso span.cheio{color:#e5484d;font-weight:700}
+@media (max-width:760px){.uso .u-extra{display:none}}
+.uso+.modo{margin-left:0}
+.uso-row{display:grid;grid-template-columns:150px 1fr 100px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.uso-row .ubar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.uso-row .ubar i{display:block;height:100%;background:var(--accent)}
+.uso-row.alerta .ubar i{background:var(--orange)}.uso-row.cheio .ubar i{background:#e5484d}
+.uso-row b{text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:600px){.uso-row{grid-template-columns:1fr auto}.uso-row .ubar{grid-column:1/-1;grid-row:2}}
+.uso-tab{width:100%;font-size:14px;margin-top:6px}.uso-tab td,.uso-tab th{padding:6px 8px;text-align:center}.uso-tab td:first-child,.uso-tab th:first-child{text-align:left}
 .modo{margin-left:auto;flex:none;position:relative;width:52px;height:28px;border-radius:14px;border:0;padding:0;cursor:pointer;background:#e9e9eb;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);transition:background .25s}
 .modo i{position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);display:grid;place-items:center;transition:transform .25s,background .25s}
 .modo svg{width:15px;height:15px}
@@ -258,6 +268,7 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 <nav id="nav" hidden>
 <button data-p="busca" class="on">Busca</button><button data-p="ranking">Ranking</button><button data-p="funil">Funil</button><button data-p="agenda">Agenda</button><button data-p="rota">Rota do dia</button><button data-p="config">Configurações</button>
 </nav>
+<button class="uso" id="uso" hidden title="Consultas do Google hoje" aria-label="Consultas do Google hoje"></button>
 <button class="modo" id="modo" role="switch" aria-checked="false" aria-label="Modo escuro" title="Alternar modo claro e escuro"><i>
 <svg class="sol" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
 <svg class="lua" viewBox="0 0 24 24"><path fill="#f5f5f7" d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8z"/></svg></i></button>
@@ -411,6 +422,14 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 <div class="field"><label>Dentro da cidade (km/h)</label><input id="cfVC" type="number"></div>
 <div class="field"><label>Estrada (km/h)</label><input id="cfVE" type="number"></div>
 </div>
+<h2>Limites diários do Google</h2>
+<p class="note" style="margin-top:0">Use os mesmos números configurados no Google Cloud. O painel do cabeçalho compara o uso com eles.</p>
+<div class="grid2">
+<div class="field"><label for="cfLimBusca">🔍 Buscas por dia</label><input id="cfLimBusca" type="number" min="1"></div>
+<div class="field"><label for="cfLimAval">⭐ Avaliações por dia</label><input id="cfLimAval" type="number" min="1"></div>
+<div class="field"><label for="cfLimRota">🚗 Rotas por dia</label><input id="cfLimRota" type="number" min="1"></div>
+<div class="field"><label for="cfLimEnd">📍 Endereços por dia</label><input id="cfLimEnd" type="number" min="1"></div>
+</div>
 <div class="row" style="margin-top:12px"><button class="btn" id="salvarCfg">Salvar configurações</button></div>
 <h2>Conta</h2>
 <div class="row"><button class="btn ghost" id="exportar">Exportar leads (.json)</button><button class="btn ghost" id="sair" style="color:var(--orange)">Sair</button></div>
@@ -431,13 +450,14 @@ const sb=window.supabase.createClient(SB_URL,SB_KEY);
 
 const $=s=>document.querySelector(s);
 const local={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const DEF={end:'',lat:-23.5505,lng:-46.6333,jIni:'09:30',jFim:'10:00',saida:'06:30',dur:90,aIni:'12:00',aFim:'14:00',aDur:60,folga:15,vc:30,ve:80};
-const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuniao',aIni:'almoco_ini',aFim:'almoco_fim',aDur:'almoco_dur',folga:'folga',vc:'vel_cidade',ve:'vel_estrada'};
+const DEF={end:'',lat:-23.5505,lng:-46.6333,jIni:'09:30',jFim:'10:00',saida:'06:30',dur:90,aIni:'12:00',aFim:'14:00',aDur:60,folga:15,vc:30,ve:80,limBusca:30,limAval:30,limRota:100,limEnd:50};
+const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuniao',aIni:'almoco_ini',aFim:'almoco_fim',aDur:'almoco_dur',folga:'folga',vc:'vel_cidade',ve:'vel_estrada',limBusca:'lim_busca',limAval:'lim_avaliacoes',limRota:'lim_rota',limEnd:'lim_endereco'};
 /* ---------- Versões ----------
    Numeração no estilo do iOS: PRINCIPAL.SECUNDÁRIA.CORREÇÃO (ex.: 1.2.1).
    Principal = nova fase do produto; secundária = recursos novos; correção = ajustes e consertos.
    A primeira da lista é a versão atual. Ao publicar, acrescente uma entrada no topo. */
 const NOVIDADES=[
+  {v:'1.14',data:'2026-11-30',itens:['Cabeçalho: painel com as consultas do Google feitas hoje, atualizado na hora em todos os aparelhos.','Toque no painel para ver o detalhe do dia e dos últimos 7 dias.','Configurações: ajuste os limites diários usados pelo painel.','Aviso claro quando o limite de consultas do dia acaba.']},
   {v:'1.13',data:'2026-11-30',itens:['Busca: escolha o que buscar, não só imobiliárias. Ex.: loteadora, incorporadora, corretor de imóveis.','Busca: botões com sugestões de termo.']},
   {v:'1.12',data:'2026-11-26',itens:['Rota do dia: reuniões com horário marcado ficam no horário. As demais visitas entram nos intervalos.','Ficha: novo resultado Marquei reunião, com data e hora. A reunião vai direto para a Agenda e a Rota.','Um próximo passo Visitar com data também conta como horário marcado.','Funil: o card mostra a reunião marcada.','Ficha: a data da reunião volta a ser salva corretamente.']},
   {v:'1.11',data:'2026-11-26',itens:['Ficha: próximo passo com tipo, data, contato e observação. O card do funil mostra o passo, em laranja quando atrasado.','Funil: faixa de retornos atrasados e de hoje, e filtro por próximo passo.','Ficha: registre o resultado da ligação com um toque. O app grava no histórico e sugere o próximo passo.','Indicação: busque a imobiliária indicada no Google ou cadastre à mão. Ela entra no funil com o selo Indicação.','Funil: a nota explica a diferença entre Contatado e Respondeu.']},
@@ -455,7 +475,7 @@ const NOVIDADES=[
   {v:'1.0',data:'2026-10-28',itens:['Primeira versão: busca no Google Maps, ranking, funil, agenda, rota do dia e exportação para o calendário.']},
 ];
 const VERSAO=NOVIDADES[0].v;
-function abrirNovidades(){
+function abrirNovidades(){usoAberto=false;
   const dt=d=>new Date(d+'T12:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
   $('#dlgBody').innerHTML=`<h2>Novidades</h2>${NOVIDADES.map((n,i)=>`<div style="margin-top:${i?24:8}px"><div class="name">Prospecção ${n.v}${i===0?'<span class="tag">Atual</span>':''}</div><div class="meta">${dt(n.data)}</div><ul style="margin:8px 0 0;padding-left:20px">${n.itens.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}
   <div class="row" style="justify-content:flex-end;margin-top:24px"><button class="btn" id="nvOk">Continuar</button></div>`;
@@ -486,8 +506,51 @@ function scoreParts(nt,av,p,media){
 function cityMeans(){const a={};leads.forEach(l=>{if(l.nota!=null){const c=a[l.cidade]??={s:0,n:0};c.s+=+l.nota;c.n++}});
   return Object.fromEntries(Object.entries(a).map(([k,c])=>[k,c.s/c.n]))}
 const spEq=(a,b)=>['peso_nota','peso_volume','ref_avaliacoes','m'].every(k=>+a[k]===+b[k])&&!!a.bayes===!!b.bayes;
+// Todas as chamadas às Edge Functions passam aqui: traduz o erro de cota e registra o uso do Google.
 async function fn(name,body){const {data,error}=await sb.functions.invoke(name,{body});
-  if(error){let m=error.message;try{const j=await error.context.json();m=j.erro||m}catch(_){}throw new Error(m)}return data}
+  if(error){let m=error.message;try{const j=await error.context.json();m=j.erro||m}catch(_){}throw new Error(msgCota(m))}
+  contarUso(name,data);return data}
+/* ---------- Uso do Google (painel do cabeçalho) ---------- */
+// O dia das cotas do Google vira à meia-noite do horário do Pacífico (5h ou 4h em Brasília).
+const USO={busca:['🔍','Buscas','limBusca'],avaliacoes:['⭐','Avaliações','limAval'],rota:['🚗','Rotas','limRota'],endereco:['📍','Endereços','limEnd']};
+const FN_API={'places-search':'busca','place-reviews':'avaliacoes','route-plan':'rota','geocode':'endereco'};
+let usos=[],usoOff=true,usoCanal=null,usoAberto=false;
+const fmtPT=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function diaPT(d=new Date()){const p=Object.fromEntries(fmtPT.formatToParts(d).map(x=>[x.type,x.value]));return{dia:`${p.year}-${p.month}-${p.day}`,seg:(+p.hour)*3600+(+p.minute)*60+(+p.second)}}
+const inicioDiaPT=()=>{const n=new Date(),{seg}=diaPT(n);return new Date(n.getTime()-seg*1000-n.getMilliseconds())};
+const viraAs=()=>new Date(inicioDiaPT().getTime()+864e5).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+function msgCota(m){return /quota|RESOURCE_EXHAUSTED|rate ?limit|429|too many requests/i.test(m||'')?`Limite de consultas do Google para hoje atingido. Tente de novo depois das ${viraAs()}.`:m}
+function contarUso(name,data){const api=FN_API[name];if(!api||usoOff||!me)return;
+  const qtd=api==='avaliacoes'?(data?.atualizadas?.length||0)+(data?.falhas||0):1;if(qtd<1)return;
+  sb.from('uso_api').insert({org_id:me.org_id,user_id:me.id,api,qtd:Math.min(qtd,50)}).select('id,api,qtd,criado_em').single()
+    .then(({data:row})=>{if(row&&!usos.some(u=>u.id===row.id)){usos.push(row);renderUso()}})}
+const usoHoje=()=>{const ini=inicioDiaPT(),t={busca:0,avaliacoes:0,rota:0,endereco:0};usos.forEach(u=>{if(new Date(u.criado_em)>=ini)t[u.api]=(t[u.api]||0)+u.qtd});return t};
+const nivel=(n,lim)=>n>=lim?'cheio':n>=lim*.8?'alerta':'';
+async function carregarUso(){
+  const desde=new Date(Date.now()-8*864e5).toISOString();
+  const {data,error}=await sb.from('uso_api').select('id,api,qtd,criado_em').gte('criado_em',desde).order('criado_em');
+  if(error){usoOff=true;$('#uso').hidden=true;return}
+  usoOff=false;usos=data||[];renderUso();
+  if(!usoCanal&&sb.channel)usoCanal=sb.channel('uso_api').on('postgres_changes',{event:'INSERT',schema:'public',table:'uso_api'},p=>{const r=p.new;if(r&&!usos.some(u=>u.id===r.id)){usos.push(r);renderUso()}}).subscribe();
+  // Vira o dia do Google sem precisar recarregar.
+  clearInterval(carregarUso._t);carregarUso._t=setInterval(renderUso,60e3);
+}
+function renderUso(){if(usoOff)return;const t=usoHoje(),b=$('#uso');b.hidden=false;
+  b.innerHTML=Object.entries(USO).map(([k,[i,,lk]],j)=>`<span class="${nivel(t[k],+cfg[lk])}${j?' u-extra':''}">${i} ${t[k]}/${cfg[lk]}</span>`).join('');
+  if(usoAberto)abrirUso()}
+function abrirUso(){usoAberto=true;const t=usoHoje(),dias=[];
+  for(let i=0;i<7;i++)dias.push(diaPT(new Date(inicioDiaPT().getTime()+12*36e5-i*864e5)).dia);
+  const porDia={};usos.forEach(u=>{const d=diaPT(new Date(u.criado_em)).dia;(porDia[d]??={busca:0,avaliacoes:0,rota:0,endereco:0})[u.api]+=u.qtd});
+  $('#dlgBody').innerHTML=`<h2>Consultas do Google</h2>
+  <p class="meta">Hoje, desde as ${inicioDiaPT().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. O dia do Google vira às ${viraAs()} (horário de Brasília). Atualiza na hora, em todos os aparelhos.</p>
+  ${Object.entries(USO).map(([k,[i,lab,lk]])=>{const lim=+cfg[lk],n=t[k];return `<div class="uso-row ${nivel(n,lim)}"><span>${i} ${lab}</span><div class="ubar"><i style="width:${Math.min(100,n/lim*100)}%"></i></div><b>${n} de ${lim}</b></div>`}).join('')}
+  <h2 style="font-size:17px;margin-top:22px">Últimos 7 dias</h2>
+  <table class="uso-tab"><thead><tr><th>Dia</th>${Object.values(USO).map(([i])=>`<th>${i}</th>`).join('')}</tr></thead><tbody>
+  ${dias.map((d,i)=>{const x=porDia[d]||{};return `<tr><td>${i===0?'Hoje':new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.','')}</td>${Object.keys(USO).map(k=>`<td>${x[k]||0}</td>`).join('')}</tr>`}).join('')}</tbody></table>
+  <p class="note">O app conta as consultas que ele mesmo faz. O limite de verdade fica no Google Cloud: quando acaba, o Google recusa sem cobrar. Ajuste os números em Configurações.</p>`;
+  if(!$('#dlg').open)$('#dlg').showModal()}
+$('#uso').onclick=abrirUso;
+$('#dlg').addEventListener('close',()=>{usoAberto=false});
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2400)}
 function fail(e,ctx){console.error(ctx,e);toast((ctx?ctx+': ':'')+(e?.message||'erro inesperado'))}
@@ -562,6 +625,7 @@ async function boot(session){
     await loadLeads();
     $('#nav').hidden=false;$('#cfgQuem').textContent='Conectado como '+session.user.email+' · '+me.papel+'.';
     show('busca');
+    carregarUso();
     // Mostra as novidades uma vez depois de cada atualização (não no primeiro acesso).
     const vista=local.get('versao_vista',null);local.set('versao_vista',VERSAO);
     if(vista&&vista!==VERSAO)abrirNovidades();
@@ -591,7 +655,7 @@ async function buscarAvaliacoes(ids){
   const d=await fn('place-reviews',{ids});
   await loadLeads();
   const n=d.atualizadas.length;
-  toast(d.limite?'O Google atingiu o limite do dia. Tente amanhã.':n?n+' imobiliária'+(n>1?'s':'')+' com avaliações atualizadas':'Nenhuma avaliação nova'+(d.erro?': '+d.erro:''));
+  toast(d.limite?`Limite de avaliações do Google para hoje atingido. Tente depois das ${viraAs()}.`:n?n+' imobiliária'+(n>1?'s':'')+' com avaliações atualizadas':'Nenhuma avaliação nova'+(d.erro?': '+d.erro:''));
   return d;
 }
 const soDig=t=>String(t||'').replace(/\D/g,'');
@@ -630,8 +694,7 @@ async function buscar(mais){
   const btn=mais?$('#maisRes'):$('#buscar');btn.disabled=true;const txt=btn.textContent;btn.textContent='Buscando…';$('#buscaErr').hidden=true;
   try{
     const termo=$('#termo').value.trim()||'imobiliária';local.set('busca_termo',termo);
-    const {data,error}=await sb.functions.invoke('places-search',{body:{cidade,uf:$('#uf').value,termo,pageToken:mais?nextToken:undefined}});
-    if(error){let msg=error.message;try{const j=await error.context.json();msg=j.erro||msg}catch(_){}throw new Error(msg)}
+    const data=await fn('places-search',{cidade,uf:$('#uf').value,termo,pageToken:mais?nextToken:undefined});
     results=mais?results.concat(data.resultados):data.resultados;nextToken=data.nextPageToken;
     if(!results.length){$('#buscaErr').textContent=`Nada encontrado para “${$('#termo').value.trim()||'imobiliária'}”. Confira a cidade e o estado ou tente outro termo.`;$('#buscaErr').hidden=false}
     renderBusca();
@@ -834,7 +897,7 @@ const indicHtml=l=>`<div class="field"><label>Imobiliária indicada</label>
   <div id="inManual" hidden><div class="g2"><input id="inEnd" placeholder="Endereço (opcional)" aria-label="Endereço"><input id="inTel" type="tel" placeholder="Telefone (opcional)" aria-label="Telefone"></div><button class="btn ghost" id="inCriar" style="margin-top:6px">Cadastrar indicação</button></div></div>`;
 $('#dlgBody').addEventListener('click',e=>{const a=e.target.closest('[data-abre]');if(a)openFicha(a.dataset.abre)});
 async function openFicha(id){
-  const l=leads.find(x=>x.id===id);if(!l)return;
+  const l=leads.find(x=>x.id===id);if(!l)return;usoAberto=false;
   const tel=l.telefone.replace(/\D/g,'');
   const gm='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(l.nome+' '+l.endereco);
   const {data:hist}=await sb.from('interacoes').select('texto,canal,criado_em').eq('lead_id',id).order('criado_em',{ascending:false});
@@ -1108,8 +1171,7 @@ async function getLegs(sel,otimizar=true){
   const home={lat:+cfg.lat,lng:+cfg.lng};
   try{
     const partida=new Date($('#rtData').value+'T'+fmt(Math.max(toMin(cfg.saida),toMin(cfg.jIni)-90))).toISOString();
-    const {data,error}=await sb.functions.invoke('route-plan',{body:{origem:home,paradas:sel.map(l=>({lat:+l.lat,lng:+l.lng})),partida,otimizar}});
-    if(error){let m=error.message;try{const j=await error.context.json();m=j.erro||m}catch(_){}throw new Error(m)}
+    const data=await fn('route-plan',{origem:home,paradas:sel.map(l=>({lat:+l.lat,lng:+l.lng})),partida,otimizar});
     return {real:true,transito:data.transito,home,ord:data.ordem.map(i=>sel[i]),seg:data.legs.map(x=>x.min),km:data.km_total,poly:data.polyline?decodePoly(data.polyline):null};
   }catch(e){
     const left=[...sel],ord=[];let cur=home;
@@ -1262,12 +1324,11 @@ $('#ics').onclick=()=>{
 };
 
 /* ---------- Configurações ---------- */
-const CF={cfEnd:'end',cfLat:'lat',cfLng:'lng',cfJIni:'jIni',cfJFim:'jFim',cfSaida:'saida',cfDur:'dur',cfAIni:'aIni',cfAFim:'aFim',cfADur:'aDur',cfFolga:'folga',cfVC:'vc',cfVE:'ve'};
+const CF={cfEnd:'end',cfLat:'lat',cfLng:'lng',cfJIni:'jIni',cfJFim:'jFim',cfSaida:'saida',cfDur:'dur',cfAIni:'aIni',cfAFim:'aFim',cfADur:'aDur',cfFolga:'folga',cfVC:'vc',cfVE:'ve',cfLimBusca:'limBusca',cfLimAval:'limAval',cfLimRota:'limRota',cfLimEnd:'limEnd'};
 function renderCfg(){Object.entries(CF).forEach(([id,k])=>$('#'+id).value=cfg[k])}
 async function geocodificar(){
   const end=$('#cfEnd').value.trim();if(!end)throw new Error('Digite o endereço de casa');
-  const {data,error}=await sb.functions.invoke('geocode',{body:{endereco:end}});
-  if(error){let m=error.message;try{const j=await error.context.json();m=j.erro||m}catch(_){}throw new Error(m)}
+  const data=await fn('geocode',{endereco:end});
   $('#cfLat').value=data.lat;$('#cfLng').value=data.lng;geoEnd=end;
   $('#cfGeo').textContent='Localizado: '+data.endereco_formatado+'.'+(data.parcial?' Resultado aproximado. Confira o número e o bairro.':'');
 }
@@ -1282,7 +1343,7 @@ $('#salvarCfg').onclick=async()=>{
   Object.entries(CF).forEach(([id,k])=>{const v=$('#'+id).value;cfg[k]=typeof DEF[k]==='number'?+v:v});
   const regras={};for(const[k,col]of Object.entries(RMAP))regras[col]=cfg[k];
   const {error}=await sb.from('configuracoes').upsert({user_id:me.id,casa_endereco:cfg.end,casa_lat:cfg.lat,casa_lng:cfg.lng,regras_agenda:regras});
-  error?fail(error,'Não salvou'):toast('Configurações salvas');
+  error?fail(error,'Não salvou'):toast('Configurações salvas');renderUso();
 };
 $('#exportar').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(leads,null,2)],{type:'application/json'}));a.download='leads-prospeccao.json';a.click()};
 
