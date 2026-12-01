@@ -21,6 +21,38 @@ const okCoord = (p: any) =>
   p && typeof p.lat === "number" && typeof p.lng === "number" &&
   Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
 
+// Quem pode chamar esta função:
+// 1. O backend do Prospec (gr10.com.br/prospec/api): segredo compartilhado PROSPEC_FN_SECRET no cabeçalho
+//    x-prospec-secret e a organização em x-prospec-org.
+// 2. Só durante a transição, o login antigo do app no Supabase, e apenas o usuário PROSPEC_USER_ID (se definido).
+//    Desligue com o secret PROSPEC_SO_BACKEND=true depois de travar o banco.
+// A chave anon sozinha nunca passa.
+type Acesso = { org: string | null; userDb: any | null };
+const mesmoTexto = (a: string, b: string) => {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+};
+async function autenticar(req: Request): Promise<Acesso | null> {
+  const enviado = req.headers.get("x-prospec-secret");
+  if (enviado !== null) {
+    const segredo = Deno.env.get("PROSPEC_FN_SECRET") ?? "";
+    if (!segredo || !mesmoTexto(enviado, segredo)) return null;
+    const org = req.headers.get("x-prospec-org") ?? "";
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(org) ? { org, userDb: null } : null;
+  }
+  if (Deno.env.get("PROSPEC_SO_BACKEND") === "true") return null;
+  const userDb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+  const { data, error } = await userDb.auth.getUser();
+  if (error || !data?.user) return null;
+  const dono = Deno.env.get("PROSPEC_USER_ID");
+  if (dono && data.user.id !== dono) return null;
+  return { org: null, userDb };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ erro: "Use POST" }, 405);
@@ -28,11 +60,8 @@ Deno.serve(async (req: Request) => {
   const key = Deno.env.get("GOOGLE_MAPS_KEY");
   if (!key) return json({ erro: "GOOGLE_MAPS_KEY não está nos secrets do projeto" }, 500);
 
-  const userDb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-  });
-  const { data: u, error: uErr } = await userDb.auth.getUser();
-  if (uErr || !u?.user) return json({ erro: "Faça login para montar a rota" }, 401);
+  const acesso = await autenticar(req);
+  if (!acesso) return json({ erro: "Faça login para montar a rota" }, 401);
 
   let body: any;
   try { body = await req.json(); } catch { return json({ erro: "Corpo da requisição inválido" }, 400); }

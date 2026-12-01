@@ -11,7 +11,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 :root{--gut:clamp(16px,3vw,48px);--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--accent:#0071e3;--soft:#e8f2fd;--green:#248a3d;--orange:#c93400;--purple:#8944ab;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;color-scheme:light}
 [data-theme="maiz"]{--accent:#EA5B0C;--soft:#fdeee5;--text:#181B1C;--muted:#575756;--line:#E7E6E6;--font:"Inter","Helvetica Neue",Arial,sans-serif}
@@ -277,14 +276,13 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 </div></header>
 
 <main>
-<section id="p-login" class="page">
+<section id="p-erro" class="page">
 <div class="login">
-<h1>Entre para continuar.</h1>
-<p class="lead">Digite seu e-mail. Você recebe um link de acesso, sem senha.</p>
+<h1>Não foi possível carregar.</h1>
+<p class="lead" id="erroMsg"></p>
 <div class="panel">
-<div class="field" style="margin-top:0"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" placeholder="voce@empresa.com.br"></div>
-<button class="btn" id="enviarLink" style="width:100%">Enviar link de acesso</button>
-<p class="note" id="loginMsg"></p>
+<button class="btn" id="tentar" style="width:100%">Tentar de novo</button>
+<p class="note">Se a sessão do gr10 expirou, recarregue a página para entrar de novo.</p>
 </div></div>
 </section>
 
@@ -434,7 +432,7 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 </div>
 <div class="row" style="margin-top:12px"><button class="btn" id="salvarCfg">Salvar configurações</button></div>
 <h2>Conta</h2>
-<div class="row"><button class="btn ghost" id="exportar">Exportar leads (.json)</button><button class="btn ghost" id="sair" style="color:var(--orange)">Sair</button></div>
+<div class="row"><button class="btn ghost" id="exportar">Exportar leads (.json)</button><a class="btn ghost" id="sair" href="/auth/logout" style="color:var(--orange);text-decoration:none">Sair</a></div>
 <h2>Sobre</h2>
 <div class="row"><span>Prospecção <b id="verAtual"></b></span><button class="btn ghost" id="verNovidades">Ver novidades</button></div>
 </div>
@@ -445,10 +443,19 @@ input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;backg
 <div class="toast" id="toast"></div>
 
 <script>
-/* ---------- Supabase ---------- */
-const SB_URL='https://uzwgtopkozvnkpihyrow.supabase.co';
-const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6d2d0b3Brb3p2bmtwaWh5cm93Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMyMTQ5MDYsImV4cCI6MjEwODc5MDkwNn0.cr3egXtp2RLRSojvgAcDnoPbRBykrplUkDIUkSgqsew';
-const sb=window.supabase.createClient(SB_URL,SB_KEY);
+/* ---------- Backend (gr10.com.br/prospec/api) ---------- */
+// O front não fala com o Supabase: tudo passa pelo backend, atrás do login do gr10.
+// Caminho relativo, para funcionar dentro de /prospec/.
+async function api(caminho,{method='GET',body}={}){
+  let r;
+  try{r=await fetch('api/'+caminho,{method,credentials:'same-origin',headers:body!==undefined?{'Content-Type':'application/json'}:{},body:body!==undefined?JSON.stringify(body):undefined})}
+  catch(e){throw new Error('Não foi possível falar com o servidor. Se a sessão do gr10 expirou, recarregue a página.')}
+  // Sessão do gr10 expirada: o login responde 401 ou com a página de entrada (não JSON).
+  if(r.status===401||!(r.headers.get('content-type')||'').includes('application/json'))throw new Error('Sua sessão do gr10 expirou. Recarregue a página para entrar de novo.');
+  const j=await r.json();
+  if(!r.ok)throw new Error(j?.erro||`Erro ${r.status}`);
+  return j;
+}
 
 const $=s=>document.querySelector(s);
 const local={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -459,6 +466,7 @@ const RMAP={jIni:'janela_ini',jFim:'janela_fim',saida:'saida_min',dur:'dur_reuni
    Principal = nova fase do produto; secundária = recursos novos; correção = ajustes e consertos.
    A primeira da lista é a versão atual. Ao publicar, acrescente uma entrada no topo. */
 const NOVIDADES=[
+  {v:'2.0',data:'2026-12-01',itens:['Entrada única pelo login do gr10.com.br. Acabou o link por e-mail.','Sair agora encerra a sessão do gr10.','Seus dados ficam protegidos: só o servidor do gr10 fala com o banco.','O painel de consultas do Google atualiza a cada 30 segundos.']},
   {v:'1.14',data:'2026-11-30',itens:['Cabeçalho: painel com as consultas do Google feitas hoje, atualizado na hora em todos os aparelhos.','Toque no painel para ver o detalhe do dia e dos últimos 7 dias.','Configurações: ajuste os limites diários usados pelo painel.','Aviso claro quando o limite de consultas do dia acaba.']},
   {v:'1.13',data:'2026-11-30',itens:['Busca: escolha o que buscar, não só imobiliárias. Ex.: loteadora, incorporadora, corretor de imóveis.','Busca: botões com sugestões de termo.']},
   {v:'1.12',data:'2026-11-26',itens:['Rota do dia: reuniões com horário marcado ficam no horário. As demais visitas entram nos intervalos.','Ficha: novo resultado Marquei reunião, com data e hora. A reunião vai direto para a Agenda e a Rota.','Um próximo passo Visitar com data também conta como horário marcado.','Funil: o card mostra a reunião marcada.','Ficha: a data da reunião volta a ser salva corretamente.']},
@@ -509,33 +517,27 @@ function cityMeans(){const a={};leads.forEach(l=>{if(l.nota!=null){const c=a[l.c
   return Object.fromEntries(Object.entries(a).map(([k,c])=>[k,c.s/c.n]))}
 const spEq=(a,b)=>['peso_nota','peso_volume','ref_avaliacoes','m'].every(k=>+a[k]===+b[k])&&!!a.bayes===!!b.bayes;
 // Todas as chamadas às Edge Functions passam aqui: traduz o erro de cota e registra o uso do Google.
-async function fn(name,body){const {data,error}=await sb.functions.invoke(name,{body});
-  if(error){let m=error.message;try{const j=await error.context.json();m=j.erro||m}catch(_){}throw new Error(msgCota(m))}
-  contarUso(name,data);return data}
+// O backend registra o uso; aqui só pedimos o painel atualizado.
+async function fn(name,body){let d;try{d=await api('fn/'+name,{method:'POST',body})}catch(e){throw new Error(msgCota(e.message))}
+  contarUso();return d}
 /* ---------- Uso do Google (painel do cabeçalho) ---------- */
 // O dia das cotas do Google vira à meia-noite do horário do Pacífico (5h ou 4h em Brasília).
 const USO={busca:['🔍','Buscas','limBusca'],avaliacoes:['⭐','Avaliações','limAval'],rota:['🚗','Rotas','limRota'],endereco:['📍','Endereços','limEnd']};
-const FN_API={'places-search':'busca','place-reviews':'avaliacoes','route-plan':'rota','geocode':'endereco'};
-let usos=[],usoOff=true,usoCanal=null,usoAberto=false;
+let usos=[],usoOff=true,usoAberto=false;
 const fmtPT=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function diaPT(d=new Date()){const p=Object.fromEntries(fmtPT.formatToParts(d).map(x=>[x.type,x.value]));return{dia:`${p.year}-${p.month}-${p.day}`,seg:(+p.hour)*3600+(+p.minute)*60+(+p.second)}}
 const inicioDiaPT=()=>{const n=new Date(),{seg}=diaPT(n);return new Date(n.getTime()-seg*1000-n.getMilliseconds())};
 const viraAs=()=>new Date(inicioDiaPT().getTime()+864e5).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 function msgCota(m){return /quota|RESOURCE_EXHAUSTED|rate ?limit|429|too many requests/i.test(m||'')?`Limite de consultas do Google para hoje atingido. Tente de novo depois das ${viraAs()}.`:m}
-function contarUso(name,data){const api=FN_API[name];if(!api||usoOff||!me)return;
-  const qtd=api==='avaliacoes'?(data?.atualizadas?.length||0)+(data?.falhas||0):1;if(qtd<1)return;
-  sb.from('uso_api').insert({org_id:me.org_id,user_id:me.id,api,qtd:Math.min(qtd,50)}).select('id,api,qtd,criado_em').single()
-    .then(({data:row})=>{if(row&&!usos.some(u=>u.id===row.id)){usos.push(row);renderUso()}})}
+function contarUso(){if(!usoOff)setTimeout(carregarUso,400)}
 const usoHoje=()=>{const ini=inicioDiaPT(),t={busca:0,avaliacoes:0,rota:0,endereco:0};usos.forEach(u=>{if(new Date(u.criado_em)>=ini)t[u.api]=(t[u.api]||0)+u.qtd});return t};
 const nivel=(n,lim)=>n>=lim?'cheio':n>=lim*.8?'alerta':'';
 async function carregarUso(){
-  const desde=new Date(Date.now()-8*864e5).toISOString();
-  const {data,error}=await sb.from('uso_api').select('id,api,qtd,criado_em').gte('criado_em',desde).order('criado_em');
-  if(error){usoOff=true;$('#uso').hidden=true;return}
-  usoOff=false;usos=data||[];renderUso();
-  if(!usoCanal&&sb.channel)usoCanal=sb.channel('uso_api').on('postgres_changes',{event:'INSERT',schema:'public',table:'uso_api'},p=>{const r=p.new;if(r&&!usos.some(u=>u.id===r.id)){usos.push(r);renderUso()}}).subscribe();
-  // Vira o dia do Google sem precisar recarregar.
-  clearInterval(carregarUso._t);carregarUso._t=setInterval(renderUso,60e3);
+  try{usos=await api('uso');usoOff=false;renderUso()}catch(e){usoOff=true;$('#uso').hidden=true}
+  // Sem tempo real: consulta o backend a cada 30 s e ao voltar para a aba (vê o uso de outros aparelhos).
+  if(!carregarUso._t){carregarUso._t=setInterval(()=>{if(!document.hidden)carregarUso()},30e3);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)carregarUso()});
+    setInterval(renderUso,60e3)} // vira o dia do Google sem recarregar
 }
 function renderUso(){if(usoOff)return;const t=usoHoje(),b=$('#uso');b.hidden=false;
   b.innerHTML=Object.entries(USO).map(([k,[i,,lk]],j)=>`<span class="${nivel(t[k],+cfg[lk])}${j?' u-extra':''}">${i} ${t[k]}/${cfg[lk]}</span>`).join('');
@@ -544,7 +546,7 @@ function abrirUso(){usoAberto=true;const t=usoHoje(),dias=[];
   for(let i=0;i<7;i++)dias.push(diaPT(new Date(inicioDiaPT().getTime()+12*36e5-i*864e5)).dia);
   const porDia={};usos.forEach(u=>{const d=diaPT(new Date(u.criado_em)).dia;(porDia[d]??={busca:0,avaliacoes:0,rota:0,endereco:0})[u.api]+=u.qtd});
   $('#dlgBody').innerHTML=`<h2>Consultas do Google</h2>
-  <p class="meta">Hoje, desde as ${inicioDiaPT().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. O dia do Google vira às ${viraAs()} (horário de Brasília). Atualiza na hora, em todos os aparelhos.</p>
+  <p class="meta">Hoje, desde as ${inicioDiaPT().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. O dia do Google vira às ${viraAs()} (horário de Brasília). Atualiza a cada 30 segundos, em todos os aparelhos.</p>
   ${Object.entries(USO).map(([k,[i,lab,lk]])=>{const lim=+cfg[lk],n=t[k];return `<div class="uso-row ${nivel(n,lim)}"><span>${i} ${lab}</span><div class="ubar"><i style="width:${Math.min(100,n/lim*100)}%"></i></div><b>${n} de ${lim}</b></div>`}).join('')}
   <h2 style="font-size:17px;margin-top:22px">Últimos 7 dias</h2>
   <table class="uso-tab"><thead><tr><th>Dia</th>${Object.values(USO).map(([i])=>`<th>${i}</th>`).join('')}</tr></thead><tbody>
@@ -602,53 +604,40 @@ mqEscuro.addEventListener?.('change',aplicarModo);
 aplicarModo();
 $('#temaSeg').onclick=e=>{const b=e.target.closest('button');if(b)setTema(b.dataset.t)};
 
-/* ---------- Login ---------- */
-$('#enviarLink').onclick=async()=>{
-  const email=$('#email').value.trim();if(!email){$('#loginMsg').textContent='Digite seu e-mail.';return}
-  $('#enviarLink').disabled=true;
-  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
-  $('#enviarLink').disabled=false;
-  $('#loginMsg').textContent=error?'Não foi possível enviar: '+error.message:'Link enviado. Abra o e-mail neste mesmo aparelho e toque no link.';
-};
-$('#email').onkeydown=e=>{if(e.key==='Enter')$('#enviarLink').click()};
-$('#sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
-
-async function boot(session){
+/* ---------- Início ---------- */
+// O login é o do gr10.com.br (Authelia). Sair = /auth/logout.
+$('#tentar').onclick=()=>location.reload();
+async function boot(){
   if(booted)return;booted=true;
   try{
-    const uid=session.user.id;
-    const {data:p,error:pe}=await sb.from('perfis').select('id,org_id,papel,nome').eq('id',uid).single();if(pe)throw pe;
-    me=p;
-    const {data:o}=await sb.from('organizacoes').select('score_params').eq('id',me.org_id).maybeSingle();
-    if(o?.score_params)sp={...SP_DEF,...o.score_params};
-    const {data:c}=await sb.from('configuracoes').select('*').eq('user_id',uid).maybeSingle();
+    const d=await api('inicio');
+    me=d.me;
+    if(d.score_params)sp={...SP_DEF,...d.score_params};
+    const c=d.config;
     if(c){cfg.end=c.casa_endereco||'';if(c.casa_lat!=null)cfg.lat=c.casa_lat;if(c.casa_lng!=null)cfg.lng=c.casa_lng;if(c.casa_lat!=null)geoEnd=cfg.end;
       const r=c.regras_agenda||{};for(const[k,col]of Object.entries(RMAP))if(r[col]!=null)cfg[k]=r[col]}
     await loadLeads();
-    $('#nav').hidden=false;$('#cfgQuem').textContent='Conectado como '+session.user.email+' · '+me.papel+'.';
+    $('#nav').hidden=false;$('#cfgQuem').textContent='Conectado como '+(me.email||me.usuario||me.nome)+' · '+me.papel+'.';
     show('busca');
     carregarUso();
     // Mostra as novidades uma vez depois de cada atualização (não no primeiro acesso).
     const vista=local.get('versao_vista',null);local.set('versao_vista',VERSAO);
     if(vista&&vista!==VERSAO)abrirNovidades();
-  }catch(e){booted=false;fail(e,'Erro ao carregar');showPage('login')}
+  }catch(e){booted=false;$('#erroMsg').textContent=e.message;showPage('erro')}
 }
 function showPage(id){document.querySelectorAll('.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+id))}
 
 /* ---------- Dados ---------- */
 // Colunas criadas por migrações recentes. Se alguma ainda não existe no banco, o app carrega sem ela.
-const EXTRA=['contatos','proximo_tipo','proximo_em','proximo_contato','proximo_obs','indicado_por'];
+// O backend avisa quais colunas ainda não existem no banco (faltam); o app segue sem elas.
 const faltam=new Set(),semCol=c=>faltam.has(c);
 async function loadLeads(){
-  for(let tent=0;tent<=EXTRA.length;tent++){
-    const ex=EXTRA.filter(c=>!faltam.has(c)).map(c=>c+',').join('');
-    const {data,error}=await sb.from('leads').select(`id,estagio,score,notas,reuniao_em,atualizado_em,imobiliaria_id,${ex}imobiliarias(nome,cidade,uf,endereco,lat,lng,telefone,site,nota,avaliacoes,comentarios,comentarios_em)`).order('score',{ascending:false});
-    if(error){const c=EXTRA.find(c=>!faltam.has(c)&&(error.message||'').includes(c));if(c){faltam.add(c);continue}throw error}
-    leads=data.map(r=>{const i=r.imobiliarias||{};return{id:r.id,contatos:Array.isArray(r.contatos)?r.contatos:[],
+  {const d=await api('leads');
+    faltam.clear();(d.faltam||[]).forEach(c=>faltam.add(c));
+    leads=d.leads.map(r=>{const i=r.imobiliarias||{};return{id:r.id,contatos:Array.isArray(r.contatos)?r.contatos:[],
       proximo:r.proximo_em?{tipo:r.proximo_tipo||'ligar',em:toLocalInput(r.proximo_em),contato:r.proximo_contato||'',obs:r.proximo_obs||''}:null,indicadoPor:r.indicado_por||null,
       atualizado:r.atualizado_em||'',imobId:r.imobiliaria_id,score:r.score,estagio:r.estagio,notas:r.notas||'',reuniao:toLocalInput(r.reuniao_em),
       nome:i.nome,cidade:i.cidade||'',uf:i.uf||'',endereco:i.endereco||'',lat:i.lat,lng:i.lng,telefone:i.telefone||'',site:i.site||'',nota:i.nota,avaliacoes:i.avaliacoes||0,comentarios:i.comentarios||[],comentariosEm:i.comentarios_em||null}});
-    return;
   }
 }
 const cities=()=>[...new Set(leads.map(l=>l.cidade))].filter(Boolean).sort();
@@ -679,8 +668,8 @@ function quandoTxt(em){const hoje=ymd(new Date()),am=addDias(hoje,1),dia=em.slic
   return dia===hoje?`hoje às ${h}`:dia===am?`amanhã às ${h}`:new Date(dia+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.','')+` às ${h}`}
 const passoTxt=p=>`${TIPOS[p.tipo]?.[0]||'📌'} ${TIPOS[p.tipo]?.[1]||p.tipo} · ${quandoTxt(p.em)}${p.contato?' · '+p.contato:''}`;
 const passoPatch=p=>p?{proximo_tipo:p.tipo,proximo_em:new Date(p.em).toISOString(),proximo_contato:p.contato||null,proximo_obs:p.obs||null}:{proximo_tipo:null,proximo_em:null,proximo_contato:null,proximo_obs:null};
-async function logLead(id,texto,canal='sistema'){const {error}=await sb.from('interacoes').insert({lead_id:id,org_id:me.org_id,autor_id:me.id,canal,texto});if(error)console.warn(error)}
-async function updLead(id,patch){const {error}=await sb.from('leads').update(patch).eq('id',id);if(error)throw error}
+async function logLead(id,texto,canal='sistema'){try{await api(`leads/${id}/interacoes`,{method:'POST',body:{canal,texto}})}catch(e){console.warn(e)}}
+async function updLead(id,patch){await api('leads/'+id,{method:'PATCH',body:patch})}
 
 /* ---------- Busca ---------- */
 $('#uf').innerHTML=UFS.map(u=>`<option ${u==='SP'?'selected':''}>${u}</option>`).join('');
@@ -720,9 +709,7 @@ $('#resultados').onchange=updSel;
 $('#addLeads').onclick=async()=>{
   const ids=[...document.querySelectorAll('#resultados input:checked:not(:disabled)')].map(i=>i.dataset.id);if(!ids.length)return;
   $('#addLeads').disabled=true;
-  const {error}=await sb.from('leads').insert(ids.map(id=>({org_id:me.org_id,imobiliaria_id:id,responsavel_id:me.id})));
-  if(error){fail(error,'Não salvou');updSel();return}
-  await sb.rpc('recalcular_scores');
+  try{await api('leads',{method:'POST',body:{imobiliaria_ids:ids}})}catch(e){fail(e,'Não salvou');updSel();return}
   await loadLeads();renderBusca();toast(ids.length+' lead'+(ids.length>1?'s':'')+' salvo'+(ids.length>1?'s':''));
 };
 
@@ -803,7 +790,7 @@ function spEdit(){const wn=+$('#spWn').value;
 $('#spPadrao').onclick=()=>{spDraft=spEq(SP_DEF,sp)?null:{...SP_DEF};renderRanking()};
 $('#spSalvar').onclick=async()=>{
   const b=$('#spSalvar');b.disabled=true;
-  try{const {data,error}=await sb.rpc('salvar_score_params',{p:spDraft});if(error)throw error;
+  try{const data=await api('score-params',{method:'PUT',body:{p:spDraft}});
     sp={...SP_DEF,...data};spDraft=null;await loadLeads();renderRanking();toast('Pesos salvos. Prioridades recalculadas.')}
   catch(e){b.disabled=false;fail(e,'Não salvou')}};
 $('#rvBuscar').onclick=async()=>{
@@ -902,7 +889,7 @@ async function openFicha(id){
   const l=leads.find(x=>x.id===id);if(!l)return;usoAberto=false;
   const tel=l.telefone.replace(/\D/g,'');
   const gm='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(l.nome+' '+l.endereco);
-  const {data:hist}=await sb.from('interacoes').select('texto,canal,criado_em').eq('lead_id',id).order('criado_em',{ascending:false});
+  const hist=await api(`leads/${id}/interacoes`).catch(()=>[]);
   $('#dlgBody').innerHTML=`<h2>${esc(l.nome)}</h2>
   <div class="meta"><span class="star">★</span> ${nota(l.nota)} (${l.avaliacoes} avaliações) · prioridade ${l.score}</div>
   <p>${esc(l.endereco)}<br>${esc(l.telefone||'Sem telefone no Google')}</p>
@@ -922,8 +909,7 @@ async function openFicha(id){
   <ul class="list" id="fHistList">${histHtml(hist)}</ul>
   <div class="row" style="justify-content:space-between;margin-top:20px">${me.papel==='admin'?'<button class="btn ghost" id="fDel" style="color:var(--orange)">Remover lead</button>':'<span></span>'}<div class="row"><button class="btn ghost" id="fClose">Cancelar</button><button class="btn" id="fSave">Salvar</button></div></div>`;
   $('#fAdd').onclick=async()=>{const t=$('#fHist').value.trim();if(!t)return;
-    const {error}=await sb.from('interacoes').insert({lead_id:id,org_id:me.org_id,autor_id:me.id,canal:$('#fCanal').value,texto:t});
-    if(error)return fail(error,'Não registrou');$('#fHist').value='';await recarregaHist();toast('Contato registrado')};
+    try{await api(`leads/${id}/interacoes`,{method:'POST',body:{canal:$('#fCanal').value,texto:t}})}catch(e){return fail(e,'Não registrou')}$('#fHist').value='';await recarregaHist();toast('Contato registrado')};
   $('#fClose').onclick=()=>$('#dlg').close();
   // Contatos: salvos na hora, sem perder o que já foi digitado no resto da ficha.
   let ctEd=-1;
@@ -947,7 +933,7 @@ async function openFicha(id){
       if(del){const i=+del.dataset.ctDel,c=l.contatos[i];if(!confirm('Remover o contato '+(c.nome||c.telefone)+'?'))return;
         await salvarCts(l.contatos.filter((_,j)=>j!==i),'Contato removido');['#ctNome','#ctCargo','#ctTel'].forEach(x=>$(x).value='');$('#ctAdd').textContent='Adicionar'}};
   }
-  const recarregaHist=async()=>{const {data}=await sb.from('interacoes').select('texto,canal,criado_em').eq('lead_id',id).order('criado_em',{ascending:false});if($('#fHistList'))$('#fHistList').innerHTML=histHtml(data)};
+  const recarregaHist=async()=>{const data=await api(`leads/${id}/interacoes`).catch(()=>[]);if($('#fHistList'))$('#fHistList').innerHTML=histHtml(data)};
   // Próximo passo: p = objeto (definir), null (remover), undefined (não mexer).
   const salvarPasso=async(p,extra={},logTxt='',canal='sistema')=>{
     const patch={...extra};if(p!==undefined&&!semCol('proximo_em'))Object.assign(patch,passoPatch(p));
@@ -1003,9 +989,9 @@ async function openFicha(id){
           :'<li class="meta">Nada encontrado no Google. Use Cadastrar à mão.</li>'}
       catch(e){fail(e,'Não buscou')}finally{b.disabled=false;b.textContent='Buscar no Google'}};
     $('#inRes').onclick=async e=>{const add=e.target.closest('[data-in-add]'),ja=e.target.closest('[data-in-ja]');
-      if(add){add.disabled=true;const row={org_id:me.org_id,imobiliaria_id:add.dataset.inAdd,responsavel_id:me.id};if(!semCol('indicado_por'))row.indicado_por=id;
-        const {data,error}=await sb.from('leads').insert(row).select('id').single();if(error){add.disabled=false;return fail(error,'Não adicionou')}
-        await sb.rpc('recalcular_scores');await marcarIndicacao(data?.id,add.dataset.nome);add.outerHTML='<span class="meta">Adicionada ✓</span>'}
+      if(add){add.disabled=true;const body={imobiliaria_ids:[add.dataset.inAdd]};if(!semCol('indicado_por'))body.indicado_por=id;
+        let novo;try{novo=(await api('leads',{method:'POST',body})).ids[0]}catch(err){add.disabled=false;return fail(err,'Não adicionou')}
+        await marcarIndicacao(novo,add.dataset.nome);add.outerHTML='<span class="meta">Adicionada ✓</span>'}
       if(ja){ja.disabled=true;const alvo=leads.find(q=>q.id===ja.dataset.inJa);
         try{if(!semCol('indicado_por'))await updLead(alvo.id,{indicado_por:id});await marcarIndicacao(alvo.id,alvo.nome);ja.outerHTML='<span class="meta">Marcada ✓</span>'}catch(err){ja.disabled=false;fail(err,'Não marcou')}}};
     $('#inManualBtn').onclick=()=>{$('#inManual').hidden=!$('#inManual').hidden;if(!$('#inManual').hidden)$('#inEnd').focus()};
@@ -1013,17 +999,18 @@ async function openFicha(id){
       if(!nome||!cidade){toast('Digite o nome e a cidade');return}
       const b=$('#inCriar');b.disabled=true;b.textContent='Cadastrando…';
       let lat=null,lng=null;if(end){try{const g=await fn('geocode',{endereco:`${end}, ${cidade} - ${uf}`});lat=g.lat;lng=g.lng}catch(e){}}
-      const {data,error}=await sb.rpc('criar_lead_manual',{p_nome:nome,p_cidade:cidade,p_uf:uf,p_endereco:end||null,p_telefone:tel||null,p_lat:lat,p_lng:lng,p_indicado_por:semCol('indicado_por')?null:id});
+      let novoId,erro=null;
+      try{novoId=(await api('leads/manual',{method:'POST',body:{nome,cidade,uf,endereco:end||null,telefone:tel||null,lat,lng,indicado_por:semCol('indicado_por')?null:id}})).id}catch(e){erro=e}
       b.disabled=false;b.textContent='Cadastrar indicação';
-      if(error)return fail(error,/criar_lead_manual|schema cache|function/i.test(error.message||'')?'Rode a migração proximo_passo_indicacao no Supabase':'Não cadastrou');
-      await sb.rpc('recalcular_scores');await marcarIndicacao(data,nome);$('#inManual').hidden=true;$('#inEnd').value='';$('#inTel').value=''};
+      if(erro)return fail(erro,'Não cadastrou');
+      await marcarIndicacao(novoId,nome);$('#inManual').hidden=true;$('#inEnd').value='';$('#inTel').value=''};
   };
   if($('#fRv'))$('#fRv').onclick=async()=>{$('#fRv').disabled=true;$('#fRv').textContent='Buscando…';
     try{await buscarAvaliacoes([l.imobId])}catch(e){fail(e,'Não buscou')}openFicha(id)};
-  if($('#fDel'))$('#fDel').onclick=async()=>{if(!confirm('Remover '+l.nome+'?'))return;const {error}=await sb.from('leads').delete().eq('id',id);if(error)return fail(error,'Não removeu');await loadLeads();$('#dlg').close();refresh()};
+  if($('#fDel'))$('#fDel').onclick=async()=>{if(!confirm('Remover '+l.nome+'?'))return;try{await api('leads/'+id,{method:'DELETE'})}catch(e){return fail(e,'Não removeu')}await loadLeads();$('#dlg').close();refresh()};
   $('#fSave').onclick=async()=>{const reu=$('#fichaReu').value;
     try{await updLead(id,{estagio:$('#fEst').value,notas:$('#fNot').value,reuniao_em:reu?new Date(reu).toISOString():null});
-      if(reu&&reu!==l.reuniao)await sb.from('interacoes').insert({lead_id:id,org_id:me.org_id,autor_id:me.id,canal:'sistema',texto:'Reunião marcada para '+new Date(reu).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})});
+      if(reu&&reu!==l.reuniao)await logLead(id,'Reunião marcada para '+new Date(reu).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}));
       await loadLeads();$('#dlg').close();refresh();toast('Ficha salva')}catch(e){fail(e,'Não salvou')}};
   if(!$('#dlg').open)$('#dlg').showModal();
 }
@@ -1139,7 +1126,7 @@ $('#agendaList').onclick=async e=>{
       const v=li.querySelector('.ag-edit input').value;if(!v){toast('Escolha a data e a hora');return}
       if(v===l.reuniao){renderAgenda();return}
       await updLead(l.id,{reuniao_em:new Date(v).toISOString()});
-      await sb.from('interacoes').insert({lead_id:l.id,org_id:me.org_id,autor_id:me.id,canal:'sistema',texto:'Reunião remarcada para '+quando(v)});
+      await logLead(l.id,'Reunião remarcada para '+quando(v));
       await loadLeads();renderAgenda();toast('Horário ajustado');
     }
     if(a==='excluir'){
@@ -1147,7 +1134,7 @@ $('#agendaList').onclick=async e=>{
       // Sem reunião, o estágio "Reunião marcada" volta para "Respondeu".
       const patch={reuniao_em:null};if(l.estagio==='reuniao_marcada')patch.estagio='respondeu';
       await updLead(l.id,patch);
-      await sb.from('interacoes').insert({lead_id:l.id,org_id:me.org_id,autor_id:me.id,canal:'sistema',texto:'Reunião de '+quando(l.reuniao)+' excluída'});
+      await logLead(l.id,'Reunião de '+quando(l.reuniao)+' excluída');
       await loadLeads();renderAgenda();toast('Reunião excluída');
     }
   }catch(err){fail(err,'Não salvou')}
@@ -1344,8 +1331,9 @@ $('#salvarCfg').onclick=async()=>{
   if(end&&end!==geoEnd){try{await geocodificar()}catch(e){$('#cfGeo').textContent='Não localizei o endereço: '+e.message+'. Salvei as coordenadas digitadas.'}}
   Object.entries(CF).forEach(([id,k])=>{const v=$('#'+id).value;cfg[k]=typeof DEF[k]==='number'?+v:v});
   const regras={};for(const[k,col]of Object.entries(RMAP))regras[col]=cfg[k];
-  const {error}=await sb.from('configuracoes').upsert({user_id:me.id,casa_endereco:cfg.end,casa_lat:cfg.lat,casa_lng:cfg.lng,regras_agenda:regras});
-  error?fail(error,'Não salvou'):toast('Configurações salvas');renderUso();
+  try{await api('config',{method:'PUT',body:{casa_endereco:cfg.end,casa_lat:cfg.lat,casa_lng:cfg.lng,regras_agenda:regras}});toast('Configurações salvas')}
+  catch(e){fail(e,'Não salvou')}
+  renderUso();
 };
 $('#exportar').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(leads,null,2)],{type:'application/json'}));a.download='leads-prospeccao.json';a.click()};
 
@@ -1356,8 +1344,7 @@ function show(p){page=p;document.body.classList.toggle('fit',p==='funil');showPa
 function refresh(){R[page]()}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.p)};
 
-sb.auth.onAuthStateChange((ev,session)=>{if(session)setTimeout(()=>boot(session),0)});
-sb.auth.getSession().then(({data:{session}})=>{session?boot(session):showPage('login')});
+boot();
 </script>
 </body>
 </html>

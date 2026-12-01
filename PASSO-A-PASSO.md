@@ -1,3 +1,5 @@
+> **Histórico.** Este é o passo a passo da primeira versão (Netlify + login por e-mail do Supabase). Hoje o app roda em https://gr10.com.br/prospec/ com o login do gr10 e um backend próprio: veja `DEPLOY-VPS.md` e `README.md`.
+
 # Passo a passo: GitHub + Netlify
 
 ## 1. Criar o repositório no GitHub
