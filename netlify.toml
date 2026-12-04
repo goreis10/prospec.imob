@@ -1,8 +1,0 @@
-# O Prospec agora fica em https://gr10.com.br/prospec/ (com login).
-# Este arquivo faz o antigo prospec-imob.netlify.app redirecionar para lá.
-# Para voltar a publicar na Netlify, apague este arquivo.
-[[redirects]]
-  from = "/*"
-  to = "https://gr10.com.br/prospec/"
-  status = 301
-  force = true
