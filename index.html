@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema-proprio>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -594,11 +594,12 @@ function setTema(t){document.documentElement.dataset.theme=t;local.set('tema',t)
 setTema(local.get('tema','original'));
 // Modo claro/escuro: sem escolha salva, segue o sistema.
 const mqEscuro=matchMedia('(prefers-color-scheme: dark)');
-function aplicarModo(){const m=local.get('modo',null),escuro=m?m==='dark':mqEscuro.matches;
+function aplicarModo(){const m=window.GR10Tema?(GR10Tema.atual()==='claro'?'light':'dark'):local.get('modo',null),escuro=m?m==='dark':mqEscuro.matches;
   if(m)document.documentElement.dataset.mode=m;else delete document.documentElement.dataset.mode;
   $('#modo').setAttribute('aria-checked',String(escuro))}
 $('#modo').onclick=()=>{local.set('modo',$('#modo').getAttribute('aria-checked')==='true'?'light':'dark');aplicarModo()};
 mqEscuro.addEventListener?.('change',aplicarModo);
+if(window.GR10Tema){addEventListener('gr10tema',aplicarModo);$('#modo').style.display='none'}   // dentro do gr10: o botão da barra lateral manda
 aplicarModo();
 $('#temaSeg').onclick=e=>{const b=e.target.closest('button');if(b)setTema(b.dataset.t)};
 
