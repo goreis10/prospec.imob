@@ -1,0 +1,13 @@
+{
+  "name": "prospec-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend do Prospec: ponte entre o front (atrás do login do gr10.com.br) e o Supabase. Sem dependências.",
+  "type": "module",
+  "main": "server.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/api.test.js"
+  }
+}
